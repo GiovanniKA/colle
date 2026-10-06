@@ -1,0 +1,82 @@
+@import 'tailwindcss';
+
+/* Binder palette: same hues, two spectra. Light = cool paper, dark = ink-blue binder page. */
+:root {
+  --bg: #f3f5fa;
+  --surface: #ffffff;
+  --text: #141a2e;
+  --muted: #545d7c;
+  --border: #d9deea;
+  --accent: #2f4bd8;
+  --on-accent: #ffffff;
+  --ok: #0c6b4a;
+  --ok-bg: #dcf2e8;
+  --off: #666d86;
+  --placeholder: #e6e9f2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1324;
+    --surface: #171e35;
+    --text: #eef1fa;
+    --muted: #a3abc6;
+    --border: #2a3352;
+    --accent: #8ea2ff;
+    --on-accent: #0e1324;
+    --ok: #6fdcae;
+    --ok-bg: #12352a;
+    --off: #8890ab;
+    --placeholder: #222a45;
+  }
+}
+
+@theme {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-off: var(--off);
+  --color-placeholder: var(--placeholder);
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}

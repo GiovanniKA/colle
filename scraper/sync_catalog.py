@@ -41,7 +41,8 @@ async def sync(client, store, full: bool = False) -> SyncSummary:
     store.upsert_sets([{**set_to_row(d), "updated_at": now} for d in set_details])
     summary.sets = len(set_details)
 
-    existing = set() if full else store.existing_card_ids()
+    # Cards copied before TCGdex had their image are fetched again until complete.
+    existing = set() if full else {cid for cid, has_image in store.existing_cards().items() if has_image}
     for detail in set_details:
         wanted = [c["id"] for c in detail.get("cards", []) if c["id"] not in existing]
         if not wanted:

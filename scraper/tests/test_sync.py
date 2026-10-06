@@ -41,14 +41,14 @@ class FakeClient:
 
 
 class FakeStore:
-    def __init__(self, existing=()):
-        self.existing = set(existing)
+    def __init__(self, existing=(), without_image=()):
+        self.existing = {cid: True for cid in existing} | {cid: False for cid in without_image}
         self.sets = {}
         self.cards = {}
         self.calls = []
 
-    def existing_card_ids(self):
-        return set(self.existing)
+    def existing_cards(self):
+        return dict(self.existing)
 
     def upsert_sets(self, rows):
         self.calls.append("sets")
@@ -110,3 +110,9 @@ async def test_sets_upserted_before_cards():
     assert store.calls[0] == "sets"
     assert "cards" in store.calls
     assert summary.sets == 1
+
+
+async def test_cards_without_image_are_fetched_again():
+    client, store = world(), FakeStore(existing={"sv03.5-001"}, without_image={"sv03.5-002"})
+    await sync(client, store)
+    assert sorted(client.requested_cards) == ["sv03.5-002", "sv03.5-003"]

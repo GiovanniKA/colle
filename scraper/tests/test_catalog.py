@@ -12,9 +12,12 @@ from catalog import (
 NORMALIZE_VECTORS = [
     ("Charizard ex", "charizard ex"),
     ("Flabébé", "flabebe"),
-    ("Farfetch’d", "farfetch'd"),
-    ("  Mr.  Mime ", "mr. mime"),
-    ("Porygon-Z", "porygon-z"),
+    ("Farfetch’d", "farfetchd"),
+    ("Farfetch'd", "farfetchd"),
+    ("  Mr.  Mime ", "mr mime"),
+    ("Porygon-Z", "porygon z"),
+    ("Ho-Oh", "ho oh"),
+    ("Type: Null", "type null"),
     ("Nidoran♀", "nidoran♀"),
 ]
 
@@ -89,3 +92,18 @@ def test_set_to_row(load):
         "card_count_total": 207,
     }
     assert "cards" not in row
+
+
+def test_card_to_row_decodes_symbol_numbers(load):
+    card = load("card_sv03.5-199.json")
+    card["id"], card["localId"] = "exu-%3F", "%3F"
+    row = card_to_row(card)
+    assert row["id"] == "exu-%3F"
+    assert row["local_id"] == "?"
+    assert row["number_key"] == "?"
+
+
+def test_card_to_row_rarity_none_text_is_empty(load):
+    card = load("card_sv03.5-199.json")
+    card["rarity"] = "None"
+    assert card_to_row(card)["rarity"] is None

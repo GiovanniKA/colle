@@ -2,16 +2,22 @@
 
 import re
 import unicodedata
+from urllib.parse import unquote
 
 POCKET_SERIES_ID = "tcgp"
 
 
 def normalize_name(name: str) -> str:
-    """Lowercase, no accents, single spaces. Must match web/src/search/normalize.ts."""
+    """Lowercase, no accents, no ' or ., '-' and ':' as spaces ("Mr. Mime" -> "mr mime").
+
+    Must match web/src/search/normalize.ts. If this rule changes, rewrite the
+    stored cards.name_search values (python sync_catalog.py --full).
+    """
     decomposed = unicodedata.normalize("NFKD", name)
-    no_accents = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
-    no_accents = no_accents.replace("’", "'").replace("‘", "'")
-    return " ".join(no_accents.lower().split())
+    text = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    text = re.sub(r"['’‘.]", "", text)
+    text = re.sub(r"[-:]", " ", text)
+    return " ".join(text.lower().split())
 
 
 def number_key(local_id: str) -> str:
@@ -49,7 +55,7 @@ def set_to_row(set_json: dict) -> dict:
 
 def card_to_row(card_json: dict) -> dict:
     variants = card_json.get("variants") or {}
-    local_id = card_json["localId"]
+    local_id = unquote(card_json["localId"])
     return {
         "id": card_json["id"],
         "set_id": card_json["set"]["id"],
@@ -59,7 +65,7 @@ def card_to_row(card_json: dict) -> dict:
         "name": card_json["name"],
         "name_search": normalize_name(card_json["name"]),
         "category": card_json.get("category"),
-        "rarity": card_json.get("rarity"),
+        "rarity": None if card_json.get("rarity") in (None, "None") else card_json["rarity"],
         "image_url": card_json.get("image"),
         "has_normal": bool(variants.get("normal")),
         "has_holo": bool(variants.get("holo")),

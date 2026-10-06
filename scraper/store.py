@@ -10,21 +10,22 @@ class SupabaseStore:
     def __init__(self, url: str, key: str):
         self._db = create_client(url, key)
 
-    def existing_card_ids(self) -> set[str]:
-        ids: set[str] = set()
+    def existing_cards(self) -> dict[str, bool]:
+        """Card id -> whether it already has an image."""
+        cards: dict[str, bool] = {}
         start = 0
         while True:
             page = (
                 self._db.table("cards")
-                .select("id")
+                .select("id,image_url")
                 .order("id")
                 .range(start, start + PAGE_SIZE - 1)
                 .execute()
                 .data
             )
-            ids.update(row["id"] for row in page)
+            cards.update((row["id"], row["image_url"] is not None) for row in page)
             if len(page) < PAGE_SIZE:
-                return ids
+                return cards
             start += PAGE_SIZE
 
     def upsert_sets(self, rows: list[dict]) -> None:

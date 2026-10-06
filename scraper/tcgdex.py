@@ -1,6 +1,7 @@
 """Small TCGdex API client: at most N requests at once, 3 attempts per request."""
 
 import asyncio
+from urllib.parse import quote
 
 import httpx
 
@@ -31,10 +32,10 @@ class TcgdexClient:
         return await self._get("/sets")
 
     async def get_set(self, set_id: str) -> dict:
-        return await self._get(f"/sets/{set_id}")
+        return await self._get(f"/sets/{quote(set_id, safe='')}")
 
     async def get_card(self, card_id: str) -> dict:
-        return await self._get(f"/cards/{card_id}")
+        return await self._get(f"/cards/{quote(card_id, safe='')}")
 
     async def get_series(self, series_id: str) -> dict:
         return await self._get(f"/series/{series_id}")

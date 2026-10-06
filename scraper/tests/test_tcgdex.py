@@ -84,3 +84,11 @@ async def test_other_endpoints():
         assert await c.list_sets() == [{"id": "sv03.5"}]
         assert await c.get_set("sv03.5") == {"id": "sv03.5"}
         assert await c.get_series("tcgp") == {"id": "tcgp"}
+
+
+@respx.mock
+async def test_card_id_with_symbols_is_encoded():
+    route = respx.get(f"{BASE_URL}/cards/exu-%253F").respond(json={"id": "exu-%3F"})
+    async with client() as c:
+        assert await c.get_card("exu-%3F") == {"id": "exu-%3F"}
+    assert route.call_count == 1
