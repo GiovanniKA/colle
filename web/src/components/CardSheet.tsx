@@ -1,16 +1,27 @@
 import { useRef, useState, type PointerEvent } from 'react'
 import { useDialogFocus } from '../lib/useDialogFocus'
+import { SOURCE_LABELS, shortPrice, versionPrices } from '../prices/valuation'
+import type { PriceQuote } from '../prices/types'
 import type { CardResult } from '../search/types'
+import { variantLabel, type Variant } from '../search/versionChips'
 import { CardFacts } from './CardFacts'
 import { CardImage } from './CardImage'
 
 const CLOSE_DISTANCE = 80
 const TAP_TOLERANCE = 8
 
-type Props = { card: CardResult; ownedCopies: number; onClose: () => void; onExpand: () => void }
+type Props = {
+  card: CardResult
+  ownedCopies: number
+  onClose: () => void
+  onExpand: () => void
+  /** This card's prices (absent without the personal key). */
+  quotes?: PriceQuote[]
+  variant?: Variant
+}
 
 /** Panel that slides up over the results. Drag down or tap outside to close; tap it to expand. */
-export function CardSheet({ card, ownedCopies, onClose, onExpand }: Props) {
+export function CardSheet({ card, ownedCopies, onClose, onExpand, quotes, variant }: Props) {
   const start = useRef<number | null>(null)
   const [offset, setOffset] = useState(0)
   const panel = useDialogFocus<HTMLDivElement>()
@@ -50,18 +61,45 @@ export function CardSheet({ card, ownedCopies, onClose, onExpand }: Props) {
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-border" aria-hidden="true" />
         <div className="flex gap-4">
           <CardImage card={card} alt={card.name} quality="low" className="w-28 shrink-0" />
-          <CardFacts card={card} titleId="sheet-title" />
+          <CardFacts card={card} titleId="sheet-title" variant={variant} />
         </div>
+        {quotes && <SheetPrices card={card} quotes={quotes} />}
         <div className="mt-4 flex items-center justify-between gap-3">
           <span className="text-sm text-muted">
             {ownedCopies > 0 ? `Na sua coleção: ${ownedCopies}` : 'Toque para ver mais'}
           </span>
           {/* The whole panel already expands on tap; this button makes it reachable by keyboard too. */}
           <button type="button" onClick={onExpand} className="rounded-xl bg-accent px-4 py-2 font-bold text-on-accent">
-            Adicionar à coleção
+            {ownedCopies > 0 ? 'Ver detalhes e preços' : 'Adicionar à coleção'}
           </button>
         </div>
       </div>
     </div>
+  )
+}
+
+/** Value of each version, in NM, with where it came from — enough to decide without opening the card. */
+function SheetPrices({ card, quotes }: { card: CardResult; quotes: PriceQuote[] }) {
+  const rows = versionPrices(quotes, card)
+  if (!rows.some((r) => r.quote)) return <p className="mt-4 text-sm text-muted">Sem preço ainda.</p>
+  return (
+    <ul className="mt-4 divide-y divide-border rounded-xl border border-border" aria-label="Preço por versão (NM)">
+      {rows.map(({ variant, quote }) => (
+        <li key={variant} className="flex items-baseline justify-between gap-3 px-3 py-2">
+          <span>{variantLabel(variant)}</span>
+          {quote ? (
+            <span className="text-right">
+              <b>{shortPrice(quote)}</b>
+              <span className="ml-1.5 text-xs text-muted">
+                {SOURCE_LABELS[quote.source]}
+                {quote.condition ? ` · ${quote.condition}` : ''}
+              </span>
+            </span>
+          ) : (
+            <span className="text-sm text-muted">sem preço</span>
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }

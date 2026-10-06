@@ -1,4 +1,4 @@
-export type Tab = 'search' | 'collection'
+export type Tab = 'search' | 'collection' | 'wallet'
 
 /** Bottom navigation, like the investment apps the design follows. */
 export function TabBar({ tab, onChange, collectionCount }: { tab: Tab; onChange: (tab: Tab) => void; collectionCount: number | null }) {
@@ -28,6 +28,7 @@ export function TabBar({ tab, onChange, collectionCount }: { tab: Tab; onChange:
       <div className="mx-auto flex max-w-5xl">
         {item('search', 'Buscar', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4')}
         {item('collection', 'Coleção', 'M4 6h16v13H4zM4 6l2-3h12l2 3M9 11h6', collectionCount)}
+        {item('wallet', 'Carteira', 'M3 7h18v12H3zM3 7l2-3h14l2 3M16 13h2')}
       </div>
     </nav>
   )

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { readAccessKey, saveAccessKey } from './accessKey'
 import { AccessError, collectionApi, type CollectionApi } from './api'
+import { pricesApi as makePricesApi, type PricesApi } from '../prices/api'
+import type { LigaCapture } from '../prices/types'
 import type { CollectionItem, NewItem } from './types'
 
 export type CollectionState =
@@ -10,22 +12,38 @@ export type CollectionState =
   | { status: 'ready'; items: CollectionItem[] }
 
 const defaultApi = collectionApi()
+const defaultPricesApi = makePricesApi()
 
 /**
  * The owner's collection: unlocked with the personal key (remembered on the device),
  * loaded once, and kept in sync locally after each change.
  */
-export function useCollection(api: CollectionApi = defaultApi) {
+export function useCollection(api: CollectionApi = defaultApi, prices: PricesApi = defaultPricesApi) {
   const [key, setKey] = useState<string | null>(readAccessKey)
   const [state, setState] = useState<CollectionState>(() =>
     key ? { status: 'loading' } : { status: 'locked', keyRejected: false },
   )
   const latestKey = useRef(key)
+  const [pending, setPending] = useState<string[]>([])
+  const asked = useRef(new Set<string>())
+
+  // Price requests are extra: if they fail, the collection still works. (Prices themselves live
+  // in usePriceBook, loaded for the cards on screen.)
+  const loadPending = useCallback(
+    (current: string) => {
+      prices.pending(current).then(
+        (ids) => latestKey.current === current && setPending(ids),
+        () => {},
+      )
+    },
+    [prices],
+  )
 
   const lock = useCallback((keyRejected: boolean) => {
     saveAccessKey(null)
     latestKey.current = null
     setKey(null)
+    setPending([])
     setState({ status: 'locked', keyRejected })
   }, [])
 
@@ -42,7 +60,9 @@ export function useCollection(api: CollectionApi = defaultApi) {
       setState({ status: 'loading' })
       api.list(current).then(
         (items) => {
-          if (latestKey.current === current) setState({ status: 'ready', items })
+          if (latestKey.current !== current) return
+          setState({ status: 'ready', items })
+          loadPending(current)
         },
         (error: unknown) => {
           if (latestKey.current !== current) return
@@ -51,7 +71,7 @@ export function useCollection(api: CollectionApi = defaultApi) {
         },
       )
     },
-    [api, lock],
+    [api, lock, loadPending],
   )
 
   // Loads the remembered key once, on mount; keys typed later are loaded by unlock().
@@ -84,9 +104,10 @@ export function useCollection(api: CollectionApi = defaultApi) {
       const saved = await api.add(current, item).catch(handleError)
       if (latestKey.current !== current) return saved
       setState((s) => (s.status === 'ready' ? { status: 'ready', items: upsert(s.items, saved) } : s))
+      loadPending(current)
       return saved
     },
-    [api, handleError],
+    [api, handleError, loadPending],
   )
 
   const setQuantity = useCallback(
@@ -103,9 +124,35 @@ export function useCollection(api: CollectionApi = defaultApi) {
     [api, handleError],
   )
 
+  /** Saves the prices read from a Liga card page (the caller refreshes the prices shown). */
+  const captureLiga = useCallback(
+    async (capture: LigaCapture) => {
+      const current = latestKey.current
+      if (!current) throw new AccessError('Sem chave')
+      const result = await prices.captureLiga(current, capture).catch(handleError)
+      loadPending(current)
+      return result
+    },
+    [prices, handleError, loadPending],
+  )
+
+  /** Asks for the Liga price of a card with none yet: once per card per visit, failures are silent. */
+  const requestPrice = useCallback(
+    (cardId: string) => {
+      const current = latestKey.current
+      if (!current || asked.current.has(cardId)) return
+      asked.current.add(cardId)
+      setPending((ids) => (ids.includes(cardId) ? ids : [...ids, cardId]))
+      prices.request(current, cardId).catch(() => {
+        if (latestKey.current === current) setPending((ids) => ids.filter((id) => id !== cardId))
+      })
+    },
+    [prices],
+  )
+
   const retry = useCallback(() => key && load(key), [key, load])
 
-  return { state, unlock, add, setQuantity, retry, lock: () => lock(false) }
+  return { state, pending, key, unlock, add, setQuantity, captureLiga, requestPrice, retry, lock: () => lock(false) }
 }
 
 /** Replaces the item with the same id, or puts a new one first (newest first, like the database). */

@@ -13,3 +13,7 @@ __pycache__/
 
 # Arquivos do sistema
 .DS_Store
+
+# Coletor da Liga (só no Mac do dono)
+scraper/.cache/
+scraper/.chrome-profile/

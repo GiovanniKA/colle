@@ -11,12 +11,6 @@ export const VARIANTS: { key: Variant; label: string; field: keyof CardResult }[
   { key: 'w_promo', label: 'Promo W', field: 'has_w_promo' },
 ]
 
-export type VersionChip = { label: string; exists: boolean }
-
-export function versionChips(card: CardResult): VersionChip[] {
-  return VARIANTS.map((v) => ({ label: v.label, exists: card[v.field] === true }))
-}
-
 export function availableVariants(card: CardResult): Variant[] {
   return VARIANTS.filter((v) => card[v.field] === true).map((v) => v.key)
 }

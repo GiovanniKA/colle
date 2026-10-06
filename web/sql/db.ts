@@ -38,10 +38,15 @@ export async function asAnon<T>(db: PGlite, sql: string, params: unknown[] = [])
 
 export async function seedCatalog(db: PGlite) {
   await db.exec(`
-    insert into sets (id, name, release_date, card_count_official) values ('sv03.5', '151', '2023-09-22', 165);
+    insert into sets (id, name, release_date, card_count_official) values
+      ('sv03.5', '151', '2023-09-22', 165),
+      ('sm115', 'Hidden Fates', '2019-08-23', 68),
+      ('sma', 'Hidden Fates Shiny Vault', '2019-08-23', 94);
     insert into cards (id, set_id, local_id, number_key, name, name_search, has_normal, has_holo, has_reverse)
     values
       ('sv03.5-199', 'sv03.5', '199', '199', 'Charizard ex', 'charizard ex', false, true, false),
-      ('sv03.5-001', 'sv03.5', '001', '1', 'Bulbasaur', 'bulbasaur', true, false, true);
+      ('sv03.5-001', 'sv03.5', '001', '1', 'Bulbasaur', 'bulbasaur', true, false, true),
+      ('sm115-1', 'sm115', '1', '1', 'Caterpie', 'caterpie', true, false, true),
+      ('sma-SV49', 'sma', 'SV49', 'SV49', 'Charizard GX', 'charizard gx', false, true, false);
   `)
 }

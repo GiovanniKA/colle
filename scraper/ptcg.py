@@ -29,13 +29,13 @@ class PtcgClient:
     async def __aexit__(self, *exc):
         await self._http.aclose()
 
-    async def list_set_ids(self) -> set[str]:
-        sets = await self._get_all("/sets", {"select": "id"})
-        return {s["id"] for s in sets}
+    async def list_sets(self) -> list[dict]:
+        """All sets as {id, name}."""
+        return await self._get_all("/sets", {"select": "id,name"})
 
-    async def get_set_cards(self, set_id: str) -> list[dict]:
-        """Cards of a set as {id, number, name, images: {small, large}}."""
-        return await self._get_all("/cards", {"q": f"set.id:{set_id}", "select": "id,number,name,images"})
+    async def get_set_cards(self, set_id: str, fields: str = "id,number,name,images") -> list[dict]:
+        """Cards of a set with the given fields (default: {id, number, name, images})."""
+        return await self._get_all("/cards", {"q": f"set.id:{set_id}", "select": fields})
 
     async def _get_all(self, path: str, params: dict) -> list[dict]:
         items: list[dict] = []

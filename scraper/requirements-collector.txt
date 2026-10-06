@@ -1,0 +1,6 @@
+# Só para o coletor da Liga, que roda no Mac (não no GitHub Actions).
+-r requirements.txt
+playwright
+pillow
+pyobjc-framework-Vision
+numpy

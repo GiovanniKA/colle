@@ -1,22 +1,26 @@
 import type { CardResult } from '../search/types'
-import { versionChips } from '../search/versionChips'
+import { availableVariants, variantLabel, type Variant } from '../search/versionChips'
 
-export function VersionChips({ card }: { card: CardResult }) {
+/** Only the versions this card has; the one being looked at (e.g. from the collection) stands out. */
+export function VersionChips({ card, selected }: { card: CardResult; selected?: Variant }) {
+  const variants = availableVariants(card)
+  if (variants.length === 0) return null
   return (
     <div>
-      <p className="mb-1.5 text-sm text-muted">Versões que existem</p>
+      <p className="mb-1.5 text-sm text-muted">{variants.length === 1 ? 'Versão' : 'Versões'}</p>
       <ul className="flex flex-wrap gap-1.5">
-        {versionChips(card).map((chip) => (
+        {variants.map((variant) => (
           <li
-            key={chip.label}
+            key={variant}
+            aria-current={variant === selected ? 'true' : undefined}
             className={
-              chip.exists
-                ? 'rounded-lg bg-ok-bg px-2.5 py-1 text-sm font-bold text-ok'
-                : 'rounded-lg border border-border px-2.5 py-1 text-sm text-off line-through'
+              variant === selected
+                ? 'rounded-lg bg-accent px-2.5 py-1 text-sm font-bold text-on-accent'
+                : 'rounded-lg border border-border px-2.5 py-1 text-sm'
             }
           >
-            {chip.label}
-            <span className="sr-only">{chip.exists ? ' (existe)' : ' (não existe)'}</span>
+            {variantLabel(variant)}
+            {variant === selected && <span className="sr-only"> (esta)</span>}
           </li>
         ))}
       </ul>

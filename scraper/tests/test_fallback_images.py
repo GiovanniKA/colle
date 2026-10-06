@@ -19,12 +19,16 @@ def test_number_match_key_ignores_leading_zeros():
     assert number_match_key("?") == "?"
 
 
-def test_ptcg_set_for_uses_exceptions_then_same_id():
-    available = {"sm35", "sm6", "mcd21"}
-    assert ptcg_set_for("sm3.5", available) == "sm35"
-    assert ptcg_set_for("2021swsh", available) == "mcd21"
-    assert ptcg_set_for("sm6", available) == "sm6"
-    assert ptcg_set_for("tk-xy-n", available) is None
+def test_ptcg_set_for_uses_exceptions_then_name_then_same_id():
+    available = [{"id": "sm35", "name": "Shining Legends"}, {"id": "sm6", "name": "Forbidden Light"},
+                 {"id": "mcd21", "name": "McDonald's Collection 2021"}, {"id": "sv3pt5", "name": "151"},
+                 {"id": "base1", "name": "Base"}]
+    assert ptcg_set_for("sm3.5", "Shining Legends", available) == "sm35"
+    assert ptcg_set_for("2021swsh", "McDonald's Collection 2021", available) == "mcd21"
+    assert ptcg_set_for("sv03.5", "151", available) == "sv3pt5"
+    assert ptcg_set_for("sm6", "Forbidden Light", available) == "sm6"
+    assert ptcg_set_for("base1", "Base Set", available) == "base1"
+    assert ptcg_set_for("tk-xy-n", "XY trainer Kit (Noivern)", available) is None
 
 
 def test_matches_by_number():
@@ -57,8 +61,8 @@ class FakePtcg:
         self.failing = set(failing)
         self.requested = []
 
-    async def list_set_ids(self):
-        return set(self.sets)
+    async def list_sets(self):
+        return [{"id": sid, "name": sid} for sid in self.sets]
 
     async def get_set_cards(self, set_id):
         self.requested.append(set_id)
@@ -71,6 +75,9 @@ class FakeStore:
     def __init__(self, missing):
         self.missing = missing
         self.saved = {}
+
+    def set_names(self):
+        return {}
 
     def cards_without_any_image(self):
         return list(self.missing)

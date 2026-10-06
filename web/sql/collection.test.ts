@@ -95,7 +95,7 @@ describe('collection SQL (migration 0004)', () => {
   })
 
   it('still lets the public key search the catalog', async () => {
-    const rows = await asAnon<{ name: string }>(db, "select name from card_search where name_search ilike '%char%'")
+    const rows = await asAnon<{ name: string }>(db, "select name from card_search where name_search ilike '%charizard ex%'")
     expect(rows.map((r) => r.name)).toEqual(['Charizard ex'])
     await expect(asAnon(db, "delete from cards")).rejects.toThrow(/permission denied/)
   })

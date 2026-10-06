@@ -2,22 +2,27 @@ import { useState, type FormEvent } from 'react'
 import { AccessError } from '../collection/api'
 import type { CollectionItem } from '../collection/types'
 import { collectionTotals, type CollectionState } from '../collection/useCollection'
+import type { PriceQuote } from '../prices/types'
+import { describeQuote, formatBRL, itemValue, SOURCE_LABELS, totalsBySource } from '../prices/valuation'
 import { formatNumber } from '../search/groupBySet'
 import type { CardResult } from '../search/types'
-import { variantLabel } from '../search/versionChips'
+import { variantLabel, type Variant } from '../search/versionChips'
 import { CardImage } from './CardImage'
+import { AppearancePicker } from './AppearancePicker'
+import { LigaSetup } from './LigaSetup'
 
 type Props = {
   state: CollectionState
+  quotes: PriceQuote[]
   onUnlock: (key: string) => Promise<boolean>
   onSetQuantity: (id: string, quantity: number) => Promise<void>
   onRetry: () => void
   onLock: () => void
-  onSelect: (card: CardResult) => void
+  onSelect: (card: CardResult, variant?: Variant) => void
   onGoToSearch: () => void
 }
 
-export function CollectionScreen({ state, onUnlock, onSetQuantity, onRetry, onLock, onSelect, onGoToSearch }: Props) {
+export function CollectionScreen({ state, quotes, onUnlock, onSetQuantity, onRetry, onLock, onSelect, onGoToSearch }: Props) {
   switch (state.status) {
     case 'locked':
       return <KeyForm rejected={state.keyRejected} onUnlock={onUnlock} />
@@ -35,6 +40,7 @@ export function CollectionScreen({ state, onUnlock, onSetQuantity, onRetry, onLo
   }
 
   const { copies, cards } = collectionTotals(state.items)
+  const value = totalsBySource(state.items, quotes)
   return (
     <div>
       <div className="mb-4 flex items-end justify-between gap-4">
@@ -46,6 +52,30 @@ export function CollectionScreen({ state, onUnlock, onSetQuantity, onRetry, onLo
           Sair
         </button>
       </div>
+      {state.items.length > 0 && (
+        <div className="mb-4 rounded-2xl border border-border bg-surface p-4">
+          <p className="text-sm text-muted">Valor da coleção, por fonte (nunca somadas)</p>
+          {value.bySource.length === 0 && <p className="mt-1 text-muted">Nenhuma carta com preço ainda.</p>}
+          <ul className="mt-1">
+            {value.bySource.map((total) => (
+              <li key={total.source} className="flex items-baseline justify-between gap-3">
+                <span className="text-muted">
+                  {SOURCE_LABELS[total.source]} · {total.copies} {total.copies === 1 ? 'carta' : 'cartas'}
+                </span>
+                <span className="font-display text-xl font-bold">
+                  {total.source === 'tcgplayer' ? '≈ ' : ''}
+                  {formatBRL(total.cents)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {value.unpriced > 0 && (
+            <p className="mt-1 text-sm text-muted">
+              {value.unpriced} {value.unpriced === 1 ? 'carta' : 'cartas'} sem preço
+            </p>
+          )}
+        </div>
+      )}
       {state.items.length === 0 ? (
         <div className="py-12 text-center text-muted">
           Sua coleção está vazia.
@@ -56,10 +86,12 @@ export function CollectionScreen({ state, onUnlock, onSetQuantity, onRetry, onLo
       ) : (
         <ul>
           {state.items.map((item) => (
-            <CollectionRow key={item.id} item={item} onSetQuantity={onSetQuantity} onSelect={onSelect} />
+            <CollectionRow key={item.id} item={item} price={itemValue(item, quotes)} onSetQuantity={onSetQuantity} onSelect={onSelect} />
           ))}
         </ul>
       )}
+      <LigaSetup />
+      <AppearancePicker />
     </div>
   )
 }
@@ -113,12 +145,14 @@ function KeyForm({ rejected, onUnlock }: { rejected: boolean; onUnlock: (key: st
 
 function CollectionRow({
   item,
+  price,
   onSetQuantity,
   onSelect,
 }: {
   item: CollectionItem
+  price: PriceQuote | null
   onSetQuantity: (id: string, quantity: number) => Promise<void>
-  onSelect: (card: CardResult) => void
+  onSelect: (card: CardResult, variant?: Variant) => void
 }) {
   const [busy, setBusy] = useState(false)
   const change = async (quantity: number) => {
@@ -137,7 +171,7 @@ function CollectionRow({
 
   return (
     <li className="flex items-center gap-3 border-b border-border py-2">
-      <button type="button" onClick={() => onSelect(item.card)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+      <button type="button" onClick={() => onSelect(item.card, item.variant)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
         <CardImage card={item.card} alt={item.card.name} quality="low" className="w-11 shrink-0" />
         <span className="min-w-0">
           <span className="block truncate">{item.card.name}</span>
@@ -147,6 +181,12 @@ function CollectionRow({
           <span className="block text-sm font-bold">
             {variantLabel(item.variant)} · {item.condition}
           </span>
+          {price && (
+            <span className={`block truncate text-sm ${price.source === 'tcgplayer' ? 'text-muted' : ''}`}>
+              {describeQuote(price).split(' · ')[0]}
+              {item.quantity > 1 && <span className="text-muted"> /un</span>} <span className="text-muted">· {SOURCE_LABELS[price.source]}</span>
+            </span>
+          )}
         </span>
       </button>
       <div className="flex items-center gap-1.5" aria-label={`Quantidade de ${item.card.name}`}>

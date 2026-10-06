@@ -1,6 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { readAccessKey, saveAccessKey } from './accessKey'
+import type { PricesApi } from '../prices/api'
+import { makeQuote } from '../prices/testQuotes'
 import { AccessError, type CollectionApi } from './api'
 import { makeItem } from './testItems'
 import { collectionTotals, ownedCopies, useCollection } from './useCollection'
@@ -15,17 +17,30 @@ function fakeApi(overrides: Partial<CollectionApi> = {}): CollectionApi {
   }
 }
 
+function fakePrices(overrides: Partial<PricesApi> = {}): PricesApi {
+  return {
+    forCards: vi.fn(async () => [makeQuote()]),
+    history: vi.fn(async () => []),
+    captureLiga: vi.fn(async () => ({ card_id: 'sv03.5-199', name: 'Charizard ex', saved: 3, skipped: [] })),
+    request: vi.fn(async () => {}),
+    pending: vi.fn(async () => ['base1-4']),
+    ...overrides,
+  }
+}
+
+const noPrices = fakePrices({ pending: vi.fn(async () => []) })
+
 describe('useCollection', () => {
   beforeEach(() => saveAccessKey(null))
 
   it('starts locked without a remembered key', () => {
-    const { result } = renderHook(() => useCollection(fakeApi()))
+    const { result } = renderHook(() => useCollection(fakeApi(), noPrices))
     expect(result.current.state).toEqual({ status: 'locked', keyRejected: false })
   })
 
   it('refuses a wrong key and accepts the right one, remembering it', async () => {
     const api = fakeApi()
-    const { result } = renderHook(() => useCollection(api))
+    const { result } = renderHook(() => useCollection(api, noPrices))
     await act(async () => {
       expect(await result.current.unlock('errada')).toBe(false)
     })
@@ -40,13 +55,13 @@ describe('useCollection', () => {
 
   it('loads right away with a remembered key', async () => {
     saveAccessKey('chave-certa')
-    const { result } = renderHook(() => useCollection(fakeApi()))
+    const { result } = renderHook(() => useCollection(fakeApi(), noPrices))
     await waitFor(() => expect(result.current.state.status).toBe('ready'))
   })
 
   it('locks again when the database refuses the remembered key', async () => {
     saveAccessKey('antiga')
-    const { result } = renderHook(() => useCollection(fakeApi({ list: vi.fn().mockRejectedValue(new AccessError('Chave inválida')) })))
+    const { result } = renderHook(() => useCollection(fakeApi({ list: vi.fn().mockRejectedValue(new AccessError('Chave inválida')) }), noPrices))
     await waitFor(() => expect(result.current.state).toEqual({ status: 'locked', keyRejected: true }))
     expect(readAccessKey()).toBeNull()
   })
@@ -54,7 +69,7 @@ describe('useCollection', () => {
   it('shows an error when loading fails for another reason, and retries', async () => {
     saveAccessKey('chave-certa')
     const list = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([])
-    const { result } = renderHook(() => useCollection(fakeApi({ list })))
+    const { result } = renderHook(() => useCollection(fakeApi({ list }), noPrices))
     await waitFor(() => expect(result.current.state.status).toBe('error'))
     act(() => {
       result.current.retry()
@@ -64,7 +79,7 @@ describe('useCollection', () => {
 
   it('adds new items first and updates or removes existing ones', async () => {
     saveAccessKey('chave-certa')
-    const { result } = renderHook(() => useCollection(fakeApi()))
+    const { result } = renderHook(() => useCollection(fakeApi(), noPrices))
     await waitFor(() => expect(result.current.state.status).toBe('ready'))
     await act(async () => {
       await result.current.add({ cardId: 'sv03.5-001', variant: 'normal', condition: 'NM', quantity: 2 })
@@ -89,11 +104,51 @@ describe('useCollection', () => {
 
   it('can be locked by the owner (sair)', async () => {
     saveAccessKey('chave-certa')
-    const { result } = renderHook(() => useCollection(fakeApi()))
+    const { result } = renderHook(() => useCollection(fakeApi(), noPrices))
     await waitFor(() => expect(result.current.state.status).toBe('ready'))
     act(() => result.current.lock())
     expect(result.current.state).toEqual({ status: 'locked', keyRejected: false })
     expect(readAccessKey()).toBeNull()
+  })
+})
+
+describe('useCollection prices', () => {
+  beforeEach(() => saveAccessKey('chave-certa'))
+
+  it('keeps the collection working when price requests fail', async () => {
+    const { result } = renderHook(() => useCollection(fakeApi(), fakePrices({ pending: vi.fn().mockRejectedValue(new Error('no table')) })))
+    await waitFor(() => expect(result.current.state.status).toBe('ready'))
+    expect(result.current.pending).toEqual([])
+  })
+
+  it('saves a Liga capture', async () => {
+    const prices = fakePrices()
+    const { result } = renderHook(() => useCollection(fakeApi(), prices))
+    await waitFor(() => expect(result.current.state.status).toBe('ready'))
+    const capture = { set_name: '151', number: '199', url: 'u', prices: {} }
+    await act(async () => {
+      expect(await result.current.captureLiga(capture)).toEqual({ card_id: 'sv03.5-199', name: 'Charizard ex', saved: 3, skipped: [] })
+    })
+    expect(prices.captureLiga).toHaveBeenCalledWith('chave-certa', capture)
+  })
+
+  it('loads pending price requests and adds new ones', async () => {
+    const prices = fakePrices()
+    const { result } = renderHook(() => useCollection(fakeApi(), prices))
+    await waitFor(() => expect(result.current.pending).toEqual(['base1-4']))
+    act(() => result.current.requestPrice('sv03.5-199'))
+    expect(result.current.pending).toEqual(['base1-4', 'sv03.5-199'])
+    expect(prices.request).toHaveBeenCalledWith('chave-certa', 'sv03.5-199')
+  })
+
+  it('drops a failed request from pending but never retries it in the same visit', async () => {
+    const prices = fakePrices({ pending: vi.fn(async () => []), request: vi.fn().mockRejectedValue(new Error('x')) })
+    const { result } = renderHook(() => useCollection(fakeApi(), prices))
+    await waitFor(() => expect(result.current.state.status).toBe('ready'))
+    act(() => result.current.requestPrice('sv03.5-199'))
+    await waitFor(() => expect(result.current.pending).toEqual([]))
+    act(() => result.current.requestPrice('sv03.5-199'))
+    expect(prices.request).toHaveBeenCalledTimes(1)
   })
 })
 

@@ -15,9 +15,9 @@ from pathlib import Path
 
 from catalog import normalize_name
 
-# TCGdex set id -> pokemontcg.io set id, where they differ. Sets with the same id on both
-# sites (sm6, svp, smp...) are found automatically. Sets missing from pokemontcg.io (most
-# trainer kits, MEP promos, My First Battle...) simply stay without an image.
+# TCGdex set id -> pokemontcg.io set id, where neither the name nor the id match. Other sets
+# are found by name ("151" -> sv3pt5) or by the same id (sm6, svp...). Sets missing from
+# pokemontcg.io (most trainer kits, MEP promos, My First Battle...) stay without a match.
 PTCG_SET_IDS = {
     "swsh4.5sv": "swsh45sv",
     "sm3.5": "sm35",
@@ -54,16 +54,22 @@ def number_match_key(number: str) -> str:
     return re.sub(r"\d+", lambda m: str(int(m.group())), number.strip().upper())
 
 
-def ptcg_set_for(tcgdex_set_id: str, ptcg_set_ids: set[str]) -> str | None:
-    candidate = PTCG_SET_IDS.get(tcgdex_set_id, tcgdex_set_id)
-    return candidate if candidate in ptcg_set_ids else None
+def ptcg_set_for(set_id: str, set_name: str, ptcg_sets: list[dict]) -> str | None:
+    """pokemontcg.io set for one of our sets: exceptions table, then same name, then same id."""
+    ids = {s["id"] for s in ptcg_sets}
+    if PTCG_SET_IDS.get(set_id) in ids:
+        return PTCG_SET_IDS[set_id]
+    same_name = [s["id"] for s in ptcg_sets if normalize_name(s["name"]) == normalize_name(set_name)]
+    if len(same_name) == 1:
+        return same_name[0]
+    return set_id if set_id in ids else None
 
 
-def match_images(cards: list[dict], ptcg_cards: list[dict], by_name: bool = False) -> dict[str, dict]:
-    """Our card id -> {'small', 'large'}. Only unambiguous matches: a number (or name) that
+def match_cards(cards: list[dict], ptcg_cards: list[dict], by_name: bool = False) -> dict[str, dict]:
+    """Our card id -> its pokemontcg.io card. Only unambiguous matches: a number (or name) that
     appears exactly once on pokemontcg.io, and whose name starts with the same word as ours.
-    Cards like Aquapolis 50a/50b find no '50a' there and stay without an image rather than
-    getting the wrong one."""
+    Cards like Aquapolis 50a/50b find no '50a' there and stay unmatched rather than getting
+    another card's image or price."""
     def our_key(card: dict) -> str:
         return normalize_name(card["name"]) if by_name else number_match_key(card["local_id"])
 
@@ -75,14 +81,22 @@ def match_images(cards: list[dict], ptcg_cards: list[dict], by_name: bool = Fals
         theirs.setdefault(their_key(p), []).append(p)
     our_counts = Counter(our_key(c) for c in cards)
 
-    images = {}
+    matches = {}
     for card in cards:
         k = our_key(card)
         found = theirs.get(k, [])
         if len(found) == 1 and our_counts[k] == 1 and _same_first_word(card["name"], found[0]["name"]):
-            pics = found[0].get("images") or {}
-            if pics.get("small") and pics.get("large"):
-                images[card["id"]] = {"small": pics["small"], "large": pics["large"]}
+            matches[card["id"]] = found[0]
+    return matches
+
+
+def match_images(cards: list[dict], ptcg_cards: list[dict], by_name: bool = False) -> dict[str, dict]:
+    """Our card id -> {'small', 'large'} (see match_cards for the matching rules)."""
+    images = {}
+    for card_id, theirs in match_cards(cards, ptcg_cards, by_name).items():
+        pics = theirs.get("images") or {}
+        if pics.get("small") and pics.get("large"):
+            images[card_id] = {"small": pics["small"], "large": pics["large"]}
     return images
 
 
@@ -110,9 +124,10 @@ async def fill(client, store) -> FallbackSummary:
         by_set.setdefault(card["set_id"], []).append(card)
 
     now = datetime.now(timezone.utc).isoformat()
-    ptcg_set_ids = await client.list_set_ids()
+    ptcg_sets = await client.list_sets()
+    set_names = store.set_names()
     for set_id, cards in sorted(by_set.items()):
-        ptcg_id = ptcg_set_for(set_id, ptcg_set_ids)
+        ptcg_id = ptcg_set_for(set_id, set_names.get(set_id, ""), ptcg_sets)
         if ptcg_id is None:
             summary.sets_not_on_ptcg.append(set_id)
             summary.not_found += len(cards)
