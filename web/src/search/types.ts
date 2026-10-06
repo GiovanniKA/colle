@@ -10,6 +10,9 @@ export type CardResult = {
   category: string | null
   rarity: string | null
   image_url: string | null
+  /** pokemontcg.io images, only for cards TCGdex has no image for (absent before migration 0003). */
+  fallback_image_small?: string | null
+  fallback_image_large?: string | null
   has_normal: boolean
   has_holo: boolean
   has_reverse: boolean

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeCard } from './testCards'
-import { versionChips } from './versionChips'
+import { availableVariants, variantLabel, versionChips } from './versionChips'
 
 describe('versionChips', () => {
   it('always lists the five catalog versions in order', () => {
@@ -18,5 +18,17 @@ describe('versionChips', () => {
 
   it('shows all five as missing when no flag is set', () => {
     expect(versionChips(makeCard({ has_holo: false })).every((c) => !c.exists)).toBe(true)
+  })
+})
+
+describe('availableVariants', () => {
+  it('lists only the versions that exist, in order', () => {
+    expect(availableVariants(makeCard())).toEqual(['holo'])
+    expect(availableVariants(makeCard({ has_normal: true, has_reverse: true, has_holo: false }))).toEqual(['normal', 'reverse'])
+  })
+
+  it('labels variants in Portuguese', () => {
+    expect(variantLabel('holo')).toBe('Foil')
+    expect(variantLabel('first_edition')).toBe('1ª edição')
   })
 })

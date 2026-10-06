@@ -1,13 +1,26 @@
 import type { CardResult } from './types'
 
+export type Variant = 'normal' | 'holo' | 'reverse' | 'first_edition' | 'w_promo'
+
+/** Every printing a card can have, in display order, with the catalog flag that says it exists. */
+export const VARIANTS: { key: Variant; label: string; field: keyof CardResult }[] = [
+  { key: 'normal', label: 'Normal', field: 'has_normal' },
+  { key: 'holo', label: 'Foil', field: 'has_holo' },
+  { key: 'reverse', label: 'Reverse', field: 'has_reverse' },
+  { key: 'first_edition', label: '1ª edição', field: 'has_first_edition' },
+  { key: 'w_promo', label: 'Promo W', field: 'has_w_promo' },
+]
+
 export type VersionChip = { label: string; exists: boolean }
 
 export function versionChips(card: CardResult): VersionChip[] {
-  return [
-    { label: 'Normal', exists: card.has_normal },
-    { label: 'Foil', exists: card.has_holo },
-    { label: 'Reverse', exists: card.has_reverse },
-    { label: '1ª edição', exists: card.has_first_edition },
-    { label: 'Promo W', exists: card.has_w_promo },
-  ]
+  return VARIANTS.map((v) => ({ label: v.label, exists: card[v.field] === true }))
+}
+
+export function availableVariants(card: CardResult): Variant[] {
+  return VARIANTS.filter((v) => card[v.field] === true).map((v) => v.key)
+}
+
+export function variantLabel(variant: Variant): string {
+  return VARIANTS.find((v) => v.key === variant)?.label ?? variant
 }

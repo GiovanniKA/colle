@@ -3,8 +3,10 @@ import { useState, type FormEvent } from 'react'
 export function SearchBar({ onSearch }: { onSearch: (text: string) => void }) {
   const [text, setText] = useState('')
 
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    // Closes the phone keyboard so the results are visible.
+    event.currentTarget.querySelector('input')?.blur()
     onSearch(text)
   }
 

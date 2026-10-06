@@ -14,10 +14,17 @@ from pathlib import Path
 from catalog import POCKET_SERIES_ID, card_to_row, is_pocket_series, set_to_row
 
 
+# Single failures are usually TCGdex hiccups and get retried next week, so they only show as
+# warnings. More than this means something is really broken: the run fails and GitHub emails the owner.
+MAX_SET_FAILURES = 3
+MAX_CARD_FAILURES = 50
+
+
 @dataclass
 class SyncSummary:
     sets: int = 0
     new_cards: int = 0
+    failed_sets: list[str] = field(default_factory=list)
     failures: list[str] = field(default_factory=list)
 
 
@@ -32,6 +39,7 @@ async def sync(client, store, full: bool = False) -> SyncSummary:
         try:
             detail = await client.get_set(set_id)
         except Exception:
+            summary.failed_sets.append(set_id)
             summary.failures.append(f"coleção {set_id}")
             continue
         if not is_pocket_series((detail.get("serie") or {}).get("id", "")):
@@ -61,6 +69,27 @@ async def sync(client, store, full: bool = False) -> SyncSummary:
     return summary
 
 
+def exit_code(summary: SyncSummary) -> int:
+    failed_cards = len(summary.failures) - len(summary.failed_sets)
+    if len(summary.failed_sets) > MAX_SET_FAILURES or failed_cards > MAX_CARD_FAILURES:
+        return 1
+    return 0
+
+
+def _escape(text: str) -> str:
+    """GitHub workflow commands end at a newline, so encode it (and %, the escape char)."""
+    return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def github_annotations(summary: SyncSummary) -> list[str]:
+    """Lines that GitHub Actions shows as warnings on the run page."""
+    if not summary.failures:
+        return []
+    shown = ", ".join(summary.failures[:20])
+    more = f" e mais {len(summary.failures) - 20}" if len(summary.failures) > 20 else ""
+    return [f"::warning title=Catálogo::{_escape(f'{len(summary.failures)} falhas: {shown}{more}')}"]
+
+
 async def _fetch_row(client, card_id: str) -> dict | None:
     try:
         return card_to_row(await client.get_card(card_id))
@@ -82,7 +111,7 @@ def main() -> int:
     url = os.environ.get("SUPABASE_URL")
     key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
     if not url or not key:
-        print("Faltam SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY no .env.")
+        _error("Faltam SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY no .env.")
         return 1
 
     async def run():
@@ -92,10 +121,10 @@ def main() -> int:
     try:
         summary = asyncio.run(run())
     except TcgdexError as error:
-        print(f"Não deu para falar com o TCGdex: {error}")
+        _error(f"Não deu para falar com o TCGdex: {error}")
         return 1
     except Exception as error:
-        print(f"Erro ao gravar no Supabase: {error}")
+        _error(f"Erro ao gravar no Supabase: {error}")
         return 1
 
     print(f"\nColeções: {summary.sets}")
@@ -103,7 +132,16 @@ def main() -> int:
     print(f"Falhas: {len(summary.failures)}")
     for failure in summary.failures:
         print(f"  - {failure}")
-    return 0
+    if os.environ.get("GITHUB_ACTIONS"):
+        for line in github_annotations(summary):
+            print(line)
+    return exit_code(summary)
+
+
+def _error(message: str) -> None:
+    print(message)
+    if os.environ.get("GITHUB_ACTIONS"):
+        print(f"::error title=Catálogo::{_escape(message)}")
 
 
 if __name__ == "__main__":

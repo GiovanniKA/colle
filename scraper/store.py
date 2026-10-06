@@ -28,6 +28,26 @@ class SupabaseStore:
                 return cards
             start += PAGE_SIZE
 
+    def cards_without_any_image(self) -> list[dict]:
+        """Full rows of cards with neither a TCGdex image nor a fallback image yet."""
+        rows: list[dict] = []
+        start = 0
+        while True:
+            page = (
+                self._db.table("cards")
+                .select("*")
+                .is_("image_url", "null")
+                .is_("fallback_image_small", "null")
+                .order("id")
+                .range(start, start + PAGE_SIZE - 1)
+                .execute()
+                .data
+            )
+            rows.extend(page)
+            if len(page) < PAGE_SIZE:
+                return rows
+            start += PAGE_SIZE
+
     def upsert_sets(self, rows: list[dict]) -> None:
         self._upsert("sets", rows)
 

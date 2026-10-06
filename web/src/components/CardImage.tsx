@@ -1,13 +1,15 @@
 import { useState } from 'react'
+import { cardImageSrc, type CardImages, type ImageQuality } from '../search/cardImage'
 
-type Props = { url: string | null; alt: string; quality: 'low' | 'high'; className?: string }
+type Props = { card: CardImages; alt: string; quality: ImageQuality; className?: string }
 
 /** Card art at the card's real proportions (63×88 mm); grey icon when there's no image. */
-export function CardImage({ url, alt, quality, className = '' }: Props) {
+export function CardImage({ card, alt, quality, className = '' }: Props) {
   const [failed, setFailed] = useState(false)
+  const src = cardImageSrc(card, quality)
   const frame = `aspect-[63/88] overflow-hidden rounded-[5%/3.6%] bg-placeholder ${className}`
 
-  if (!url || failed) {
+  if (!src || failed) {
     return (
       <div className={`${frame} flex items-center justify-center text-off`} role="img" aria-label={`${alt} (sem imagem)`}>
         <svg viewBox="0 0 24 24" className="w-1/3" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -20,7 +22,7 @@ export function CardImage({ url, alt, quality, className = '' }: Props) {
   return (
     <div className={frame}>
       <img
-        src={`${url}/${quality}.webp`}
+        src={src}
         alt={alt}
         loading="lazy"
         decoding="async"

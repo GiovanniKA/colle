@@ -1,4 +1,4 @@
-from sync_catalog import sync
+from sync_catalog import MAX_CARD_FAILURES, MAX_SET_FAILURES, SyncSummary, exit_code, github_annotations, sync
 from tcgdex import TcgdexError
 
 
@@ -116,3 +116,49 @@ async def test_cards_without_image_are_fetched_again():
     client, store = world(), FakeStore(existing={"sv03.5-001"}, without_image={"sv03.5-002"})
     await sync(client, store)
     assert sorted(client.requested_cards) == ["sv03.5-002", "sv03.5-003"]
+
+
+def test_exit_code_ok_with_few_card_failures():
+    assert exit_code(SyncSummary(failures=["sv03.5-002"])) == 0
+
+
+def test_exit_code_ok_with_one_failed_set():
+    assert exit_code(SyncSummary(failed_sets=["swsh7"], failures=["coleção swsh7"])) == 0
+
+
+def test_exit_code_fails_when_many_sets_fail():
+    sets = [f"s{i}" for i in range(MAX_SET_FAILURES + 1)]
+    assert exit_code(SyncSummary(failed_sets=sets, failures=[f"coleção {s}" for s in sets])) == 1
+
+
+def test_exit_code_fails_with_many_card_failures():
+    failures = [f"sv03.5-{i:03}" for i in range(MAX_CARD_FAILURES + 1)]
+    assert exit_code(SyncSummary(failures=failures)) == 1
+
+
+def test_annotations_list_failures():
+    assert github_annotations(SyncSummary()) == []
+    [line] = github_annotations(SyncSummary(failures=["sv03.5-002", "coleção x"]))
+    assert line.startswith("::warning")
+    assert "2 falhas: sv03.5-002, coleção x" in line
+
+
+def test_annotation_newlines_are_escaped():
+    [line] = github_annotations(SyncSummary(failures=["a\nb%"]))
+    assert "\n" not in line
+    assert "a%0Ab%25" in line
+
+
+async def test_failed_set_is_recorded():
+    client, store = world(), FakeStore()
+    original = client.get_set
+
+    async def get_set(set_id):
+        if set_id == "sv03.5":
+            raise TcgdexError("/sets/sv03.5")
+        return await original(set_id)
+
+    client.get_set = get_set
+    summary = await sync(client, store)
+    assert summary.failed_sets == ["sv03.5"]
+    assert summary.failures == ["coleção sv03.5"]

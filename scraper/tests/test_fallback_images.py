@@ -1,0 +1,111 @@
+from fallback_images import fill, match_images, number_match_key, ptcg_set_for
+
+
+def ptcg(number, name="X", card_id=None):
+    cid = card_id or f"set-{number}"
+    return {"id": cid, "number": number, "name": name,
+            "images": {"small": f"https://img/{cid}.png", "large": f"https://img/{cid}_hires.png"}}
+
+
+def ours(card_id, local_id, name="X", set_id="sm3.5"):
+    return {"id": card_id, "set_id": set_id, "local_id": local_id, "name": name, "image_url": None}
+
+
+def test_number_match_key_ignores_leading_zeros():
+    assert number_match_key("SV001") == "SV1"
+    assert number_match_key("BW004") == number_match_key("BW04")
+    assert number_match_key("085") == "85"
+    assert number_match_key("gg01") == "GG1"
+    assert number_match_key("?") == "?"
+
+
+def test_ptcg_set_for_uses_exceptions_then_same_id():
+    available = {"sm35", "sm6", "mcd21"}
+    assert ptcg_set_for("sm3.5", available) == "sm35"
+    assert ptcg_set_for("2021swsh", available) == "mcd21"
+    assert ptcg_set_for("sm6", available) == "sm6"
+    assert ptcg_set_for("tk-xy-n", available) is None
+
+
+def test_matches_by_number():
+    images = match_images([ours("sm3.5-1", "1"), ours("sm3.5-10", "10")], [ptcg("1"), ptcg("10"), ptcg("10a")])
+    assert images["sm3.5-1"] == {"small": "https://img/set-1.png", "large": "https://img/set-1_hires.png"}
+    assert images["sm3.5-10"]["small"] == "https://img/set-10.png"
+
+
+def test_letter_variants_without_their_own_image_are_skipped():
+    # Aquapolis 50a/50b: pokemontcg.io only has "50", which is neither of them.
+    images = match_images([ours("ecard2-50a", "50a"), ours("ecard2-50b", "50b")], [ptcg("50")])
+    assert images == {}
+
+
+def test_ambiguous_numbers_are_skipped():
+    assert match_images([ours("a-15", "15")], [ptcg("15", card_id="x"), ptcg("15", card_id="y")]) == {}
+
+
+def test_matches_by_name_for_classic_collections():
+    cards = [ours("cel25cc-CC001", "CC001", "Charizard"), ours("cel25cc-CC002", "CC002", "Venusaur")]
+    theirs = [ptcg("4", "Charizard", "cel25c-4_A"), ptcg("15", "Venusaur", "cel25c-15_A1"), ptcg("15", "Claydol", "cel25c-15_A4")]
+    images = match_images(cards, theirs, by_name=True)
+    assert images["cel25cc-CC001"]["small"] == "https://img/cel25c-4_A.png"
+    assert images["cel25cc-CC002"]["small"] == "https://img/cel25c-15_A1.png"
+
+
+class FakePtcg:
+    def __init__(self, sets, failing=()):
+        self.sets = sets
+        self.failing = set(failing)
+        self.requested = []
+
+    async def list_set_ids(self):
+        return set(self.sets)
+
+    async def get_set_cards(self, set_id):
+        self.requested.append(set_id)
+        if set_id in self.failing:
+            raise RuntimeError("502")
+        return self.sets[set_id]
+
+
+class FakeStore:
+    def __init__(self, missing):
+        self.missing = missing
+        self.saved = {}
+
+    def cards_without_any_image(self):
+        return list(self.missing)
+
+    def upsert_cards(self, rows):
+        self.saved.update({r["id"]: r for r in rows})
+
+
+async def test_fill_saves_full_rows_with_fallbacks():
+    store = FakeStore([ours("sm3.5-1", "1"), ours("sm3.5-2", "2"), ours("tk-xy-n-1", "1", set_id="tk-xy-n")])
+    client = FakePtcg({"sm35": [ptcg("1")]})
+    summary = await fill(client, store)
+    row = store.saved["sm3.5-1"]
+    assert row["set_id"] == "sm3.5" and row["local_id"] == "1"
+    assert row["fallback_image_large"] == "https://img/set-1_hires.png"
+    assert set(store.saved) == {"sm3.5-1"}
+    assert summary.found == 1
+    assert summary.not_found == 2
+    assert summary.sets_not_on_ptcg == ["tk-xy-n"]
+
+
+async def test_fill_keeps_going_when_a_set_fails():
+    store = FakeStore([ours("sm3.5-1", "1"), ours("sm6-82", "82", set_id="sm6")])
+    client = FakePtcg({"sm35": [ptcg("1")], "sm6": [ptcg("82")]}, failing={"sm35"})
+    summary = await fill(client, store)
+    assert summary.failed_sets == ["sm3.5"]
+    assert set(store.saved) == {"sm6-82"}
+
+
+async def test_fill_does_nothing_without_missing_cards():
+    client = FakePtcg({})
+    summary = await fill(client, FakeStore([]))
+    assert summary.found == 0
+    assert client.requested == []
+
+
+def test_number_match_with_a_different_name_is_skipped():
+    assert match_images([ours("sm3.5-1", "1", "Pikachu")], [ptcg("1", "Bulbasaur")]) == {}
