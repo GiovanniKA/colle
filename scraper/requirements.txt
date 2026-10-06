@@ -1,0 +1,6 @@
+httpx
+supabase
+python-dotenv
+pytest
+respx
+pytest-asyncio

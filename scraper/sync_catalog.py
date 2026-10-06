@@ -1,0 +1,109 @@
+"""Copy the TCGdex English catalog (without TCG Pocket) into Supabase.
+
+Usage: python sync_catalog.py [--full]
+"""
+
+import argparse
+import asyncio
+import os
+import sys
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+from catalog import POCKET_SERIES_ID, card_to_row, is_pocket_series, set_to_row
+
+
+@dataclass
+class SyncSummary:
+    sets: int = 0
+    new_cards: int = 0
+    failures: list[str] = field(default_factory=list)
+
+
+async def sync(client, store, full: bool = False) -> SyncSummary:
+    summary = SyncSummary()
+    pocket = await client.get_series(POCKET_SERIES_ID)
+    pocket_ids = {s["id"] for s in pocket.get("sets", [])}
+    set_ids = [s["id"] for s in await client.list_sets() if s["id"] not in pocket_ids]
+
+    set_details = []
+    for set_id in set_ids:
+        try:
+            detail = await client.get_set(set_id)
+        except Exception:
+            summary.failures.append(f"coleção {set_id}")
+            continue
+        if not is_pocket_series((detail.get("serie") or {}).get("id", "")):
+            set_details.append(detail)
+
+    now = datetime.now(timezone.utc).isoformat()
+    store.upsert_sets([{**set_to_row(d), "updated_at": now} for d in set_details])
+    summary.sets = len(set_details)
+
+    existing = set() if full else store.existing_card_ids()
+    for detail in set_details:
+        wanted = [c["id"] for c in detail.get("cards", []) if c["id"] not in existing]
+        if not wanted:
+            continue
+        results = await asyncio.gather(*(_fetch_row(client, cid) for cid in wanted))
+        rows = []
+        for card_id, row in zip(wanted, results):
+            if row is None:
+                summary.failures.append(card_id)
+            else:
+                rows.append({**row, "updated_at": now})
+        if rows:
+            store.upsert_cards(rows)
+            summary.new_cards += len(rows)
+        print(f"  {detail['name']}: {len(rows)} cartas", flush=True)
+    return summary
+
+
+async def _fetch_row(client, card_id: str) -> dict | None:
+    try:
+        return card_to_row(await client.get_card(card_id))
+    except Exception:
+        return None
+
+
+def main() -> int:
+    from dotenv import load_dotenv
+
+    from store import SupabaseStore
+    from tcgdex import TcgdexClient, TcgdexError
+
+    parser = argparse.ArgumentParser(description="Copia o catálogo do TCGdex para o Supabase.")
+    parser.add_argument("--full", action="store_true", help="recopiar todas as cartas")
+    args = parser.parse_args()
+
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+    url = os.environ.get("SUPABASE_URL")
+    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+    if not url or not key:
+        print("Faltam SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY no .env.")
+        return 1
+
+    async def run():
+        async with TcgdexClient() as client:
+            return await sync(client, SupabaseStore(url, key), full=args.full)
+
+    try:
+        summary = asyncio.run(run())
+    except TcgdexError as error:
+        print(f"Não deu para falar com o TCGdex: {error}")
+        return 1
+    except Exception as error:
+        print(f"Erro ao gravar no Supabase: {error}")
+        return 1
+
+    print(f"\nColeções: {summary.sets}")
+    print(f"Cartas novas: {summary.new_cards}")
+    print(f"Falhas: {len(summary.failures)}")
+    for failure in summary.failures:
+        print(f"  - {failure}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

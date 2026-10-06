@@ -1,0 +1,15 @@
+# Segredos (nunca vão para o GitHub)
+.env
+.env.*
+!.env.example
+
+# Dependências e arquivos gerados
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Arquivos do sistema
+.DS_Store
