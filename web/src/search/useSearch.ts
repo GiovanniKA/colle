@@ -47,9 +47,10 @@ export function useSearch(search: (q: ParsedQuery) => Promise<SearchResult> = se
   const browseLatest = useCallback(() => {
     const request = ++latestRequest.current
     latest().then(
-      ({ setName, cards }) => {
+      ({ cards }) => {
+        // The group title below already names the set.
         if (request === latestRequest.current && cards.length)
-          setState({ status: 'results', groups: groupBySet(cards), total: cards.length, tooMany: false, label: `Coleção mais recente: ${setName}` })
+          setState({ status: 'results', groups: groupBySet(cards), total: cards.length, tooMany: false, label: 'Expansão mais recente' })
       },
       () => {}, // nice to have: the empty search box still works
     )

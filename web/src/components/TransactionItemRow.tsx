@@ -1,31 +1,36 @@
 import type { Transaction } from '../wallet/types'
 import { formatBRL } from '../prices/valuation'
 import { formatSignedBRL } from '../wallet/money'
-import { variantLabel } from '../search/versionChips'
+import { versionPrefix } from '../search/versionChips'
 
-/** One movement in the wallet history. */
+/** One card movement in the wallet history: what and when on the left, the money on the right. */
 export function TransactionItemRow({ tx }: { tx: Transaction }) {
-  const date = new Date(tx.happened_on + 'T00:00:00').toLocaleDateString('pt-BR')
+  const date = new Date(tx.happened_on + 'T12:00:00').toLocaleDateString('pt-BR')
   const realized = tx.lines.reduce((s, l) => s + (l.realized_pl_cents ?? 0), 0)
   const money = tx.kind === 'buy' ? tx.cash_cents + tx.freight_cents : tx.cash_cents
+  const moved = tx.lines.filter((l) => l.role !== 'tradein')
+  const given = tx.lines.filter((l) => l.role === 'tradein')
+  const copies = moved.reduce((n, l) => n + l.quantity, 0)
+  const names = (lines: typeof tx.lines) => lines.map((l) => `${l.quantity > 1 ? `${l.quantity}× ` : ''}${l.card.name} (${versionPrefix(l.card, l.variant)}${l.condition})`).join(', ')
   return (
-    <li className="border-b border-border py-3 last:border-0">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="font-semibold">{tx.kind === 'buy' ? 'Compra' : 'Venda'}</span>
-        <span className="text-sm text-muted">{date}{tx.place ? `, ${tx.place}` : ''}</span>
-      </div>
-      <ul className="mt-1 text-sm text-muted">
-        {tx.lines.map((l, i) => (
-          <li key={i} className="truncate">
-            {l.role === 'tradein' ? 'Entrada: ' : ''}
-            {l.quantity}× {l.card.name} ({variantLabel(l.variant)}, {l.condition})
-          </li>
-        ))}
-      </ul>
-      <div className="mt-1 flex items-baseline justify-between gap-2 text-sm">
-        <span>{tx.kind === 'buy' ? 'Pago' : 'Recebido'}: {formatBRL(money)}</span>
-        {tx.kind === 'sell' && <span className={`font-semibold ${realized >= 0 ? 'text-ok' : 'text-loss'}`}>{formatSignedBRL(realized)}</span>}
-      </div>
+    <li className="flex items-start justify-between gap-3 border-b border-border py-3 last:border-0">
+      <span className="min-w-0">
+        <span className="block font-semibold">
+          {tx.kind === 'buy' ? 'Compra' : 'Venda'}, {copies} {copies === 1 ? 'carta' : 'cartas'}
+        </span>
+        <span className="line-clamp-2 text-[15px] text-muted">
+          {names(moved)}, {date}
+          {tx.place ? `, ${tx.place}` : ''}
+        </span>
+        {given.length > 0 && <span className="line-clamp-2 text-[13px] text-muted">Dei em troca: {names(given)}</span>}
+      </span>
+      <span className="shrink-0 text-right">
+        <span className="block font-semibold tabular-nums">
+          {tx.kind === 'buy' ? '−' : '+'}
+          {formatBRL(money)}
+        </span>
+        {tx.kind === 'sell' && <span className={`block text-[13px] ${realized >= 0 ? 'text-ok' : 'text-loss'}`}>{formatSignedBRL(realized)}</span>}
+      </span>
     </li>
   )
 }

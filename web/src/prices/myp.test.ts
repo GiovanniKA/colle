@@ -42,3 +42,27 @@ describe('"Salvar preço" favorite on a MYP page', () => {
     expect(readMypCapture(new URL(location.href).hash)?.offers).toEqual([{ p: 'R$ 10,00', v: '' }])
   })
 })
+
+describe('"Salvar preço" favorite on a Liga product page', () => {
+  const run = (search: string, globals: Record<string, unknown>) => {
+    const location = { host: 'www.ligapokemon.com.br', search, href: `https://www.ligapokemon.com.br/${search}` }
+    const names = ['location', 'document', 'alert', ...Object.keys(globals)]
+    return import('./liga').then(({ ligaBookmarklet }) => {
+      const code = ligaBookmarklet('https://app.test').slice('javascript:'.length)
+      new Function(...names, code)(location, { title: 'X | Liga' }, () => {}, ...Object.values(globals))
+      return location.href
+    })
+  }
+
+  it('sends the lowest price of a product page', async () => {
+    const { readLigaProductCapture } = await import('../sealed/api')
+    const href = await run('?view=prod/view&pcode=1', { prod_avg: { p: 199.9, m: 250, g: 300 } })
+    expect(readLigaProductCapture(new URL(href).hash)).toEqual({ url: expect.stringContaining('pcode=1'), cents: 19990 })
+  })
+
+  it('still treats card pages as cards', async () => {
+    const editions = [{ code: 'MEW', name: '151', num: '199', price: { '2': { p: 1 } } }]
+    const href = await run('?view=cards/card&ed=MEW', { cards_editions: editions, prod_avg: { p: 1 } })
+    expect(new URL(href).hash.startsWith('#liga=')).toBe(true)
+  })
+})

@@ -1,3 +1,4 @@
+import { friendlyError } from '../wallet/friendlyError'
 import { AccessError, type RpcClient } from '../collection/api'
 import { supabase } from '../lib/supabase'
 import type { Product } from './products'
@@ -38,7 +39,7 @@ export function productsApi(client: RpcClient = supabase) {
     const { data, error } = await client.rpc(fn, args)
     if (error) {
       if (error.message.includes('Chave inválida')) throw new AccessError(error.message)
-      throw new Error(error.message)
+      throw new Error(friendlyError(error.message))
     }
     return data as T
   }
@@ -56,6 +57,8 @@ export function productsApi(client: RpcClient = supabase) {
       }),
     setQuantity: (key: string, itemId: string, quantity: number) =>
       call<ProductItem | null>('product_set_quantity', { p_key: key, p_item_id: itemId, p_quantity: quantity }),
+    /** The latest sealed movements of every product, for the wallet history. */
+    recent: (key: string) => call<(ProductMovement & { product_id: number; product_name: string; image_url: string | null })[]>('product_movements_recent', { p_key: key, p_limit: 50 }),
     movements: (key: string, productId: number) => call<ProductMovement[]>('product_movements_list', { p_key: key, p_product_id: productId }),
     ligaLatest: (key: string, productId: number) =>
       call<{ language: Language; price_cents: number; collected_at: string; url: string | null }[]>('product_liga_latest', { p_key: key, p_product_id: productId }),
@@ -66,8 +69,8 @@ export function productsApi(client: RpcClient = supabase) {
 
 /** The Liga shelf for this kind of product (its search is by category, in Portuguese names). */
 const LIGA_CATEGORY: Record<string, number> = {
-  ETB: 27, 'ETB Pokémon Center': 27, 'Booster box': 10, 'Booster bundle': 28, Blister: 25, Lata: 24,
-  'Build & Battle': 38, "Trainer's Toolkit": 38, Deck: 26, 'Coleção especial': 28,
+  ETB: 27, 'ETB Pokémon Center': 27, 'Booster Box': 10, 'Booster Bundle': 28, Blister: 25, Lata: 24,
+  'Build & Battle': 38, "Trainer's Toolkit": 38, Deck: 26, 'Caixa especial': 28,
 }
 
 export function ligaProductUrl(product: Pick<Product, 'kind'>): string {
@@ -92,6 +95,14 @@ export function rememberProductTarget(product: Product, language: Language) {
   }
 }
 
+export function forgetProductTarget() {
+  try {
+    localStorage.removeItem(TARGET_KEY)
+  } catch {
+    // nothing remembered
+  }
+}
+
 export function readProductTarget(): { product: Product; language: Language } | null {
   try {
     return JSON.parse(localStorage.getItem(TARGET_KEY) ?? 'null')
@@ -111,4 +122,14 @@ export function readLigaProductCapture(hash: string): { url: string; cents: numb
   } catch {
     return null
   }
+}
+
+/** "Pokemon TCG: Trainer's Toolkit (2025)" -> "Trainer's Toolkit (2025)"; "Pokemon" gets its accent. */
+export function displayProductName(name: string): string {
+  return name.replace(/^Pok[eé]mon TCG:\s*/i, '').replace(/\bPokemon\b/g, 'Pokémon')
+}
+
+/** TCGplayer's group names, in words the owner uses. */
+export function displaySetName(name: string): string {
+  return name === 'Miscellaneous Cards & Products' ? 'Outros produtos' : name
 }

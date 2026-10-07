@@ -6,11 +6,13 @@ import { WalletScreen } from './components/WalletScreen'
 import { LigaCaptureBanner } from './components/LigaCaptureBanner'
 import { MypCaptureBanner } from './components/MypCaptureBanner'
 import { SealedScreen } from './components/SealedScreen'
+import { Segmented } from './components/ui'
 import { ProductPage } from './components/ProductPage'
 import { LigaProductBanner } from './components/LigaProductBanner'
-import { productsApi, readLigaProductCapture, type ProductItem } from './sealed/api'
+import { forgetProductTarget, productsApi, productValue, readLigaProductCapture, type ProductItem } from './sealed/api'
+import { itemValue } from './prices/valuation'
 import type { Product } from './sealed/products'
-import { readMypCapture, type MypCapture } from './prices/myp'
+import { forgetMypTarget, readMypCapture, type MypCapture } from './prices/myp'
 import { PricePanel } from './components/PricePanel'
 import { CardFull } from './components/CardFull'
 import { CardSheet } from './components/CardSheet'
@@ -18,7 +20,7 @@ import { CollectionScreen } from './components/CollectionScreen'
 import { Results } from './components/Results'
 import { SearchBar } from './components/SearchBar'
 import { TabBar, type Tab } from './components/TabBar'
-import { collectionTotals, ownedCopies, useCollection } from './collection/useCollection'
+import { ownedCopies, useCollection } from './collection/useCollection'
 import { useWallet } from './wallet/useWallet'
 import { usePriceBook } from './prices/usePriceBook'
 import { readLigaCapture } from './prices/liga'
@@ -84,13 +86,23 @@ export default function App() {
 
   // Sealed products the owner has (one line per language), loaded with the personal key.
   const [productItems, setProductItems] = useState<ProductItem[]>([])
+  const [sealedMoves, setSealedMoves] = useState<Awaited<ReturnType<ReturnType<typeof productsApi>['recent']>>>([])
   const [product, setProduct] = useState<Product | null>(null)
   const accessKey = collection.key
-  const reloadProducts = useCallback(() => {
-    if (accessKey) productsApi().list(accessKey).then(setProductItems, () => {})
-    else setProductItems([])
+  const loadProducts = useCallback(() => {
+    if (accessKey) {
+      productsApi().list(accessKey).then(setProductItems, () => {})
+      productsApi().recent(accessKey).then(setSealedMoves, () => {})
+    } else {
+      setProductItems([])
+      setSealedMoves([])
+    }
   }, [accessKey])
-  useEffect(reloadProducts, [reloadProducts])
+  useEffect(loadProducts, [loadProducts])
+  const reloadProducts = () => {
+    loadProducts()
+    wallet.reload() // its totals include the sealed products
+  }
   const setProductQuantity = async (id: string, quantity: number) => {
     if (!accessKey) return
     await productsApi().setQuantity(accessKey, id, quantity)
@@ -145,26 +157,16 @@ export default function App() {
   }
 
   const owned = detail ? ownedCopies(collection.state, detail.card.id) : []
-  const collectionCount = collection.state.status === 'ready' ? collectionTotals(collection.state.items).copies : null
 
   return (
-    <div className="mx-auto min-h-dvh max-w-5xl px-4 pb-28">
+    <div className="mx-auto min-h-dvh max-w-5xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      {/* Under a full-screen page, the tabs are out of reach (VoiceOver can't wander behind it). */}
+      <div inert={overlayOpen || undefined}>
       <div hidden={tab !== 'search'}>
-        <header className="sticky top-0 z-10 -mx-4 bg-bg/85 px-4 pt-5 pb-3 backdrop-blur-xl">
+        <header className="sticky top-0 z-10 -mx-4 bg-bg/85 px-4 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-3 backdrop-blur-xl">
           <h1 className="mb-3 font-display text-[34px] leading-tight font-bold tracking-tight">Buscar</h1>
-          <div className="mb-3 grid grid-cols-2 rounded-[10px] bg-placeholder p-0.5" role="radiogroup" aria-label="O que buscar">
-            {(['cards', 'sealed'] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={searchKind === value}
-                onClick={() => setSearchKind(value)}
-                className={`rounded-lg py-1.5 text-sm font-semibold ${searchKind === value ? 'bg-surface shadow-sm' : 'text-muted'}`}
-              >
-                {value === 'cards' ? 'Cartas' : 'Lacrados'}
-              </button>
-            ))}
+          <div className="mb-3">
+            <Segmented label="O que buscar" options={[{ value: 'cards', label: 'Cartas' }, { value: 'sealed', label: 'Lacrados' }]} value={searchKind} onChange={setSearchKind} />
           </div>
           {searchKind === 'cards' && <SearchBar onSearch={search} />}
         </header>
@@ -177,7 +179,7 @@ export default function App() {
         </main>
       </div>
       <div hidden={tab !== 'collection'}>
-        <header className="pt-5 pb-4">
+        <header className="pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-4">
           <h1 className="font-display text-[34px] leading-tight font-bold tracking-tight">Coleção</h1>
         </header>
         <main>
@@ -185,27 +187,32 @@ export default function App() {
             state={collection.state}
             quotes={priceBook.quotes}
             onUnlock={collection.unlock}
-            onSetQuantity={collection.setQuantity}
             onRetry={collection.retry}
             onLock={collection.lock}
             onSelect={select}
             onGoToSearch={() => goTo('search')}
             products={productItems}
             onSelectProduct={(item) => setProduct(item.product)}
-            onSetProductQuantity={setProductQuantity}
           />
         </main>
       </div>
       <div hidden={tab !== 'wallet'}>
-        <header className="pt-5 pb-4">
+        <header className="pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-4">
           <h1 className="font-display text-[34px] leading-tight font-bold tracking-tight">Carteira</h1>
         </header>
         <main>
-          <WalletScreen state={wallet.state} onBuy={() => startMovement('buy')} onSell={() => startMovement('sell')} onRetry={wallet.reload} />
+          <WalletScreen
+            sealedMoves={sealedMoves}
+            approx={
+              productItems.some((i) => productValue(i)?.source === 'tcgplayer') ||
+              (collection.state.status === 'ready' && collection.state.items.some((i) => itemValue(i, priceBook.quotes)?.source === 'tcgplayer'))
+            }
+            state={wallet.state} onBuy={() => startMovement('buy')} onSell={() => startMovement('sell')} onRetry={wallet.reload} />
         </main>
       </div>
 
-      <TabBar tab={tab} onChange={goTo} collectionCount={collectionCount} />
+      <TabBar tab={tab} onChange={goTo} />
+      </div>
 
       {detail && !detail.full && (
         <CardSheet
@@ -228,26 +235,17 @@ export default function App() {
             accessKey={collection.key}
             variant={detail.variant}
           />
-          <div className="mt-8">
-            <AddToCollection
-              key={`${detail.card.id}-${collection.state.status}`}
-              card={detail.card}
-              owned={owned}
-              status={collection.state.status}
-              onAdd={collection.add}
-              onGoToCollection={() => goTo('collection')}
-            />
-            {collection.state.status !== 'locked' && (
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => startMovement('buy', detail.card)} className="rounded-xl bg-accent px-4 py-3 font-semibold text-on-accent">
-                  Registrar compra
-                </button>
-                <button type="button" onClick={() => startMovement('sell', detail.card)} className="rounded-xl bg-surface px-4 py-3 font-semibold text-accent">
-                  Registrar venda
-                </button>
-              </div>
-            )}
-          </div>
+          <AddToCollection
+            key={`${detail.card.id}-${collection.state.status}`}
+            card={detail.card}
+            owned={owned}
+            status={collection.state.status}
+            onAdd={collection.add}
+            onGoToCollection={() => goTo('collection')}
+            onSetQuantity={collection.setQuantity}
+            onBuy={() => startMovement('buy', detail.card)}
+            onSell={() => startMovement('sell', detail.card)}
+          />
         </CardFull>
       )}
 
@@ -270,12 +268,26 @@ export default function App() {
           accessKey={accessKey}
           owned={productItems.filter((i) => i.product_id === product.id)}
           onChanged={reloadProducts}
+          onSetQuantity={setProductQuantity}
           onBack={() => setProduct(null)}
         />
       )}
-      {ligaProduct && <LigaProductBanner capture={ligaProduct} accessKey={accessKey} onSaved={reloadProducts} onDone={closeLigaCapture} />}
+      {ligaProduct && (
+        <LigaProductBanner
+          capture={ligaProduct}
+          accessKey={accessKey}
+          onSaved={() => {
+            forgetProductTarget()
+            reloadProducts()
+          }}
+          onDone={closeLigaCapture}
+        />
+      )}
       {mypCapture && (
-        <MypCaptureBanner capture={mypCapture} accessKey={collection.key} onSaved={(id) => refreshPrices([id])} onDone={closeLigaCapture} />
+        <MypCaptureBanner capture={mypCapture} accessKey={collection.key} onSaved={(id) => {
+            forgetMypTarget()
+            refreshPrices([id])
+          }} onDone={closeLigaCapture} />
       )}
       {ligaCapture && (
         <LigaCaptureBanner

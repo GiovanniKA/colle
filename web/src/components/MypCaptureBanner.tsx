@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { pricesApi } from '../prices/api'
 import { mypPrices, readMypTarget, type MypCapture } from '../prices/myp'
 import { formatBRL } from '../prices/valuation'
+import { BottomPrompt } from './ui'
 import { variantLabel, type Variant } from '../search/versionChips'
 
 type Props = { capture: MypCapture; accessKey: string | null; onSaved: (cardId: string) => void; onDone: () => void }
@@ -26,14 +27,13 @@ export function MypCaptureBanner({ capture, accessKey, onSaved, onDone }: Props)
   }
 
   return (
-    <section aria-labelledby="myp-title" className="fixed inset-x-0 bottom-20 z-40 mx-auto max-w-xl px-3">
-      <div className="rounded-2xl bg-surface p-4 shadow-2xl shadow-black/30">
-        <h2 id="myp-title" className="text-[17px] font-semibold">
-          {card ? `Preço da MYP para ${card.name}?` : 'Preço da MYP'}
-        </h2>
-        <p className="mt-1 text-sm text-muted">
+    <BottomPrompt title={card ? `Preço da MYP para ${card.name}?` : 'Preço da MYP'} onClose={onDone} closeLabel={status === 'saved' ? 'Fechar' : 'Cancelar'} action={
+        status === 'saved' ? undefined : { label: status === 'saving' ? 'Salvando…' : 'Salvar', onClick: save, disabled: !card || !accessKey || entries.length === 0 || status === 'saving' }
+      }
+    >
+        <p>
           {!card
-            ? 'Abra a carta no app e toque em "Ver na MYP" antes de usar o favorito, para o app saber qual carta é.'
+            ? 'Abra a carta no app e toque em "Abrir na MYP" antes de usar o favorito, para o app saber qual carta é.'
             : !accessKey
               ? 'Entre com sua chave na aba Coleção para salvar.'
               : `${card.set_name}, ${card.local_id}. Menor oferta de loja em NM, inglês ou português.`}
@@ -42,36 +42,20 @@ export function MypCaptureBanner({ capture, accessKey, onSaved, onDone }: Props)
           <ul className="mt-2">
             {entries.length ? (
               entries.map(([variant, cents]) => (
-                <li key={variant} className="flex justify-between border-b border-border py-1.5 text-sm last:border-0">
-                  <span>{variantLabel(variant)}</span>
+                <li key={variant} className="flex justify-between border-b border-border py-1.5 text-text last:border-0">
+                  <span>{entries.length > 1 ? variantLabel(variant) : 'Menor preço'}</span>
                   <span className="font-semibold">{formatBRL(cents)}</span>
                 </li>
               ))
             ) : (
-              <li className="text-sm text-muted">Nenhuma oferta das versões que esta carta tem.</li>
+              <li>Nenhuma oferta das versões que esta carta tem.</li>
             )}
           </ul>
         )}
-        <p aria-live="polite" className="mt-2 text-sm">
+        <p aria-live="polite" className="mt-2">
           {status === 'saved' && <span className="font-semibold text-ok">Preço da MYP salvo</span>}
           {status === 'error' && 'Não deu para salvar. Tente de novo.'}
         </p>
-        <div className="mt-2 flex justify-end gap-2">
-          <button type="button" onClick={onDone} className="rounded-xl px-4 py-2 font-semibold text-accent">
-            {status === 'saved' ? 'Fechar' : 'Cancelar'}
-          </button>
-          {status !== 'saved' && (
-            <button
-              type="button"
-              onClick={save}
-              disabled={!card || !accessKey || entries.length === 0 || status === 'saving'}
-              className="rounded-xl bg-accent px-4 py-2 font-semibold text-on-accent disabled:opacity-50"
-            >
-              {status === 'saving' ? 'Salvando…' : 'Salvar'}
-            </button>
-          )}
-        </div>
-      </div>
-    </section>
+    </BottomPrompt>
   )
 }

@@ -49,13 +49,6 @@ export function formatSignedBRL(cents: number): string {
   return cents > 0 ? `+${formatBRL(cents)}` : formatBRL(cents)
 }
 
-/** "+R$ 1.234,00 (realizado +R$ 400,00 · não realizado +R$ 834,00)" */
-export function formatProfit(p: { realized: number; unrealized: number }): string {
-  const total = p.realized + p.unrealized
-  return `${formatSignedBRL(total)} (realizado ${formatSignedBRL(p.realized)} · não realizado ${formatSignedBRL(p.unrealized)})`
-}
-
-
 /** Today's date as YYYY-MM-DD in the viewer's own timezone (not UTC). */
 export function todayLocal(): string {
   return new Date().toLocaleDateString('en-CA')

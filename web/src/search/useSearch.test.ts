@@ -75,7 +75,7 @@ describe('useSearch', () => {
     const { result } = renderHook(() => useSearch(vi.fn(async () => found('Pikachu')), latest))
     act(() => result.current.browseLatest())
     await waitFor(() => expect(result.current.state.status).toBe('results'))
-    expect(result.current.state).toMatchObject({ label: 'Coleção mais recente: Pitch Black', total: 1 })
+    expect(result.current.state).toMatchObject({ label: 'Expansão mais recente', total: 1 })
     act(() => result.current.run('pikachu'))
     await waitFor(() => expect(result.current.state.status).toBe('results'))
     expect(result.current.state).not.toHaveProperty('label')

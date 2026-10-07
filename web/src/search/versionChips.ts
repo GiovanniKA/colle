@@ -18,3 +18,11 @@ export function availableVariants(card: CardResult): Variant[] {
 export function variantLabel(variant: Variant): string {
   return VARIANTS.find((v) => v.key === variant)?.label ?? variant
 }
+
+/**
+ * "Foil, " before the condition, or nothing when the card only exists in one version (then the
+ * version says nothing: never "Normal" or "Versão" for those cards).
+ */
+export function versionPrefix(card: CardResult, variant: Variant): string {
+  return availableVariants(card).length > 1 ? `${variantLabel(variant)}, ` : ''
+}

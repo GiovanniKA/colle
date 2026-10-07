@@ -165,3 +165,10 @@ describe('collection helpers', () => {
     expect(ownedCopies({ status: 'loading' }, 'sv03.5-199')).toEqual([])
   })
 })
+
+describe('normalizeKey', () => {
+  it('undoes what phone keyboards do to the key', async () => {
+    const { normalizeKey } = await import('./useCollection')
+    expect(normalizeKey(' 3F9a2–c81d0—77be4-1a6f9 ')).toBe('3f9a2-c81d0-77be4-1a6f9')
+  })
+})

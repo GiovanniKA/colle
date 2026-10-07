@@ -4,18 +4,21 @@
    data-theme: light | dark (sem ele, segue o aparelho). */
 :root {
   color-scheme: light;
-  --bg: #f2f2f7;
-  --surface: #ffffff;
+  --bg: #ffffff;
+  --surface: #f2f2f7;
   --text: #000000;
   --muted: #6c6c70;
   --border: #d1d1d6;
-  --accent: #9c7414;
+  --accent: #86630f; /* 5,5:1 with white on it and on the surface */
   --on-accent: #ffffff;
-  --ok: #248a3d;
+  --ok: #1f7a35;
   --ok-bg: #e3f4e7;
   --loss: #d70015;
   --off: #8e8e93;
   --placeholder: #e5e5ea;
+  --segment: #ffffff;
+  --fill: rgb(118 118 128 / 0.12);
+  --art-tint: 0.55; /* the blurred art at the top of card/product pages: lighter on white */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -32,6 +35,9 @@
     --loss: #ff453a;
     --off: #636366;
     --placeholder: #2c2c2e;
+    --segment: #636366;
+    --fill: rgb(118 118 128 / 0.24);
+    --art-tint: 1;
   }
 }
 :root[data-theme="dark"] {
@@ -48,6 +54,9 @@
   --loss: #ff453a;
   --off: #636366;
   --placeholder: #2c2c2e;
+  --segment: #636366;
+  --fill: rgb(118 118 128 / 0.24);
+  --art-tint: 1;
 }
 
 @theme {
@@ -63,6 +72,8 @@
   --color-loss: var(--loss);
   --color-off: var(--off);
   --color-placeholder: var(--placeholder);
+  --color-segment: var(--segment);
+  --color-fill: var(--fill);
   --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
 }
@@ -87,6 +98,8 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -101,4 +114,19 @@ body {
   from {
     opacity: 0;
   }
+}
+
+/* Phone keyboards zoom into fields under 16px; and side-scrolling chip rows show no bar. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

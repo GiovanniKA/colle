@@ -8,8 +8,16 @@ export default defineConfig({
   // The single .env lives at the repo root; Vite only exposes VITE_* variables.
   envDir: '..',
   test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/test-setup.ts'],
-    hookTimeout: 60_000, // the SQL tests build a migrated Postgres per file; many at once is slow
+    projects: [
+      {
+        extends: true,
+        test: { name: 'app', environment: 'jsdom', setupFiles: ['./src/test-setup.ts'], include: ['src/**/*.test.{ts,tsx}'] },
+      },
+      {
+        // Each SQL file builds a migrated Postgres (PGlite): one at a time, or they fight for the CPU.
+        extends: true,
+        test: { name: 'sql', environment: 'node', include: ['sql/**/*.test.ts'], fileParallelism: false, hookTimeout: 60_000, testTimeout: 30_000 },
+      },
+    ],
   },
 })

@@ -1,3 +1,4 @@
+import { friendlyError } from './friendlyError'
 import { AccessError, type RpcClient } from '../collection/api'
 import { supabase } from '../lib/supabase'
 import type { BuyPayload, BuyResult, SellPayload, SellResult, Transaction, WalletPoint, WalletSummary } from './types'
@@ -16,7 +17,7 @@ export function walletApi(client: RpcClient = supabase): WalletApi {
     const { data, error } = await client.rpc(fn, args)
     if (error) {
       if (error.message.includes('Chave inválida')) throw new AccessError(error.message)
-      throw new Error(error.message)
+      throw new Error(friendlyError(error.message))
     }
     return data as T
   }

@@ -83,7 +83,7 @@ export function useCollection(api: CollectionApi = defaultApi, prices: PricesApi
   /** Checks the typed key; true when it opened the collection. */
   const unlock = useCallback(
     async (typed: string): Promise<boolean> => {
-      const candidate = typed.trim()
+      const candidate = normalizeKey(typed)
       if (!(await api.checkAccess(candidate))) {
         setState({ status: 'locked', keyRejected: true })
         return false
@@ -169,4 +169,12 @@ export function collectionTotals(items: CollectionItem[]) {
     copies: items.reduce((sum, i) => sum + i.quantity, 0),
     cards: new Set(items.map((i) => i.card_id)).size,
   }
+}
+
+/**
+ * The key as the database made it (lowercase hex in groups joined by "-"). Phone keyboards change
+ * what is typed: a capital first letter, a dash turned into "–" or "—", a space before or after.
+ */
+export function normalizeKey(typed: string): string {
+  return typed.trim().toLowerCase().replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s+/g, '')
 }

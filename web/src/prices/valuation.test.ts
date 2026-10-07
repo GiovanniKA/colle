@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeItem } from '../collection/testItems'
 import { makeQuote } from './testQuotes'
-import { bestPriceCents, describeQuote, formatBRL, headlinePrice, itemValue, ligaValue, shortPrice, totalsBySource, versionPrices } from './valuation'
+import { bestPriceCents, formatBRL, headlinePrice, itemValue, ligaValue, shortPrice, totalsBySource, versionPrices } from './valuation'
 
 const converted = makeQuote({
   source: 'tcgplayer',
@@ -82,11 +82,6 @@ describe('totalsBySource', () => {
 describe('formatting', () => {
   it('formats reais', () => {
     expect(formatBRL(135000).replace(/\s/g, ' ')).toBe('R$ 1.350,00')
-  })
-
-  it('shows where a converted price came from', () => {
-    expect(describeQuote(converted).replace(/\s/g, ' ')).toBe('≈ R$ 1.781,82 · US$ 341,79 × 5,2132 (PTAX 05/10)')
-    expect(describeQuote(makeQuote()).replace(/\s/g, ' ')).toBe('R$ 1.350,00')
   })
 })
 

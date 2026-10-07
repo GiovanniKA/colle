@@ -56,6 +56,14 @@ export function rememberMypTarget(card: CardResult) {
   }
 }
 
+export function forgetMypTarget() {
+  try {
+    localStorage.removeItem(TARGET_KEY)
+  } catch {
+    // nothing remembered
+  }
+}
+
 export function readMypTarget(): CardResult | null {
   try {
     return JSON.parse(localStorage.getItem(TARGET_KEY) ?? 'null')

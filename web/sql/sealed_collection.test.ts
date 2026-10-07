@@ -33,14 +33,20 @@ describe('sealed products in the collection (migration 0012)', () => {
     wallet = await rpc(db, 'wallet_summary', [key])
     expect(wallet.market_cents).toBe(210000) // the Liga price wins over the converted one
 
-    // Selling 2: the one without cost goes first, then one at the average cost (R$ 300).
+    // Selling 2, same rule as cards: the ones WITH cost go first, at the average cost (R$ 300 each).
     const after = await rpc<Item>(db, 'product_sell', [key, item.id, 2, 90000])
-    expect(after).toMatchObject({ quantity: 1, cost_cents: 30000, cost_quantity: 1 })
+    expect(after).toMatchObject({ quantity: 1, cost_cents: 0, cost_quantity: 0 })
     wallet = await rpc(db, 'wallet_summary', [key])
-    expect(wallet.realized_cents).toBe(45000 - 30000)
+    expect(wallet.realized_cents).toBe(90000 - 60000)
     await expect(rpc(db, 'product_sell', [key, item.id, 5, 1])).rejects.toThrow(/1 unidade/)
     const moves = await rpc<{ kind: string }[]>(db, 'product_movements_list', [key, 1])
     expect(moves.map((m) => m.kind).sort()).toEqual(['add', 'buy', 'sell'])
+  })
+
+  it('"−" takes the cost of the units removed too (the average price stays)', async () => {
+    const item = await rpc<Item>(db, 'product_add', [key, 1, 'PT', 2, 20000])
+    const after = await rpc<Item>(db, 'product_set_quantity', [key, item.id, 1])
+    expect(after).toMatchObject({ quantity: 1, cost_cents: 10000, cost_quantity: 1 })
   })
 
   it('keeps everything behind the personal key', async () => {
@@ -61,4 +67,17 @@ describe('latest Liga price of a product (migration 0013)', () => {
     expect(latest.map((l) => [l.language, l.price_cents])).toEqual([['PT', 28000]])
     await expect(rpc(db, 'product_liga_latest', ['errada', 1])).rejects.toThrow(/Chave inválida/)
   }, 60_000) // builds its own migrated database
+})
+
+describe('sealed movements in the wallet history (migration 0015)', () => {
+  it('lists them newest first with the product name, behind the key', async () => {
+    const db = await migratedDb()
+    await db.exec(`insert into products (id, name, kind, group_id, set_name) values (1, 'Trainer''s Toolkit', 'Deck', 1, 'x')`)
+    const key = (await db.query<{ key: string }>('select new_access_key() as key')).rows[0].key
+    await rpc(db, 'product_add', [key, 1, 'EN', 1, 12000, '2026-08-06', null])
+    await rpc(db, 'product_add', [key, 1, 'EN', 1, null, '2026-09-01', null])
+    const rows = await rpc<{ kind: string; product_name: string }[]>(db, 'product_movements_recent', [key, 10])
+    expect(rows.map((r) => [r.kind, r.product_name])).toEqual([['add', "Trainer's Toolkit"], ['buy', "Trainer's Toolkit"]])
+    await expect(rpc(db, 'product_movements_recent', ['errada', 10])).rejects.toThrow(/Chave inválida/)
+  }, 60_000)
 })

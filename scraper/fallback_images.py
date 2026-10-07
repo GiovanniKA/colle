@@ -126,6 +126,8 @@ def match_tcgcsv(cards: list[dict], products: list[dict]) -> dict[str, dict]:
     images = {}
     for card in cards:
         name, key = _tcg_name(card["name"]), number_match_key(card["local_id"])
+        if not name:
+            continue  # no name to compare: never guess
         found = [p for p in products if number(p) == key and _tcg_name(p["name"]).split()[:1] == name.split()[:1]]
         if len(found) > 1:
             found = [p for p in found if _tcg_name(p["name"]) == name]
@@ -169,16 +171,20 @@ async def fill(client, store) -> FallbackSummary:
     for set_id, cards in sorted(by_set.items()):
         ptcg_id = ptcg_set_for(set_id, set_names.get(set_id, ""), ptcg_sets)
         images = {}
+        failed = False
         try:
             if ptcg_id:
                 images = match_images(cards, await client.get_set_cards(ptcg_id), by_name=set_id in MATCH_BY_NAME)
-            left = [c for c in cards if c["id"] not in images]
-            if left and set_id in TCGCSV_GROUPS:
-                images |= match_tcgcsv(left, tcgcsv_products(TCGCSV_GROUPS[set_id]))
         except Exception:
+            failed = True
+        left = [c for c in cards if c["id"] not in images]
+        if left and set_id in TCGCSV_GROUPS:
+            try:  # its own try: a TCGCSV failure keeps what pokemontcg.io found
+                images |= match_tcgcsv(left, tcgcsv_products(TCGCSV_GROUPS[set_id]))
+            except Exception:
+                failed = True
+        if failed:
             summary.failed_sets.append(set_id)
-            summary.not_found += len(cards)
-            continue
         if ptcg_id is None and set_id not in TCGCSV_GROUPS:
             summary.sets_not_on_ptcg.append(set_id)
         rows = [

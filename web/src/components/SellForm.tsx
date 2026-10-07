@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import type { SellPayload, SellResult } from '../wallet/types'
-import { splitByWeights, formatSignedBRL, todayLocal } from '../wallet/money'
+import { splitByWeights, todayLocal } from '../wallet/money'
 import { formatBRL } from '../prices/valuation'
 import type { CardResult } from '../search/types'
 import { CardSearchField } from './CardSearchField'
 import { MoneyInput } from './MoneyInput'
 import { MovementLine, newLine, type Line } from './MovementLine'
 import type { CollectionItem } from '../collection/types'
-import { FormShell, DateField, PlaceField } from './MovementForm'
+import { FieldGroup, FormShell, DateField, PlaceField } from './MovementForm'
+import { SECTION_TITLE } from './ui'
 
 /** Registra uma venda, com baixa na coleção e lucro estimado. */
 export function SellForm({
@@ -58,13 +59,15 @@ export function SellForm({
 
   return (
     <FormShell title="Registrar venda" onClose={onDone} onSubmit={submit} canSave={sold.length > 0 && status !== 'saving'} saving={status === 'saving'} message={status === 'error' ? message : ''}>
-      <DateField value={happenedOn} onChange={setHappenedOn} />
-      <PlaceField value={place} onChange={setPlace} />
-      <MoneyInput valueCents={proceeds} onChange={setProceeds} label="Recebido no total" />
-      <MoneyInput valueCents={freight} onChange={setFreight} label="Frete (reduz o recebido)" />
+      <FieldGroup>
+        <DateField value={happenedOn} onChange={setHappenedOn} />
+        <PlaceField value={place} onChange={setPlace} />
+        <MoneyInput valueCents={proceeds} onChange={setProceeds} label="Recebido no total" />
+        <MoneyInput valueCents={freight} onChange={setFreight} label="Frete (reduz o recebido)" />
+      </FieldGroup>
 
       <section>
-        <h3 className="mb-2 font-semibold">Cartas vendidas</h3>
+        <h3 className={`mb-2 ${SECTION_TITLE}`}>Cartas vendidas</h3>
         <CardSearchField onPick={(card) => setSold((s) => [...s, newLine(card)])} />
         <div className="mt-3 space-y-3">
           {sold.map((line, i) => (
@@ -78,7 +81,7 @@ export function SellForm({
           ))}
         </div>
       </section>
-      {proceeds > 0 && <p className="text-sm text-muted">O lucro aparece na carteira depois de salvar ({formatSignedBRL(proceeds - freight)} recebido).</p>}
+      {proceeds > 0 && <p className="text-sm text-muted">Você recebe {formatBRL(proceeds - freight)} líquido. O lucro aparece na Carteira depois de salvar.</p>}
     </FormShell>
   )
 }

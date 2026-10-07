@@ -6,13 +6,17 @@ import { WalletScreen } from './WalletScreen'
 const handlers = () => ({ onBuy: vi.fn(), onSell: vi.fn(), onRetry: vi.fn() })
 
 describe('WalletScreen', () => {
-  it('shows the profit with both parts, totals and history', () => {
+  it('shows the total profit, its two parts and the history (cards and sealed)', () => {
     const h = handlers()
-    render(<WalletScreen state={{ status: 'ready', summary: makeSummary(), transactions: [makeTransaction()], history: [] }} {...h} />)
-    expect(screen.getByText(/realizado .* não realizado/)).toBeInTheDocument()
-    expect(screen.getByText(/Investido/)).toBeInTheDocument()
-    expect(screen.getByText("Valor de mercado")).toBeInTheDocument()
-    expect(screen.getByText('Compra')).toBeInTheDocument()
+    const sealed = [{ id: 9, kind: 'buy' as const, language: 'EN' as const, quantity: 1, total_cents: 12000, realized_pl_cents: null, happened_on: '2026-08-06', place: null, product_name: "Pokemon TCG: Trainer's Toolkit (2025)" }]
+    render(<WalletScreen state={{ status: 'ready', summary: makeSummary(), transactions: [makeTransaction()], history: [] }} sealedMoves={sealed} approx {...h} />)
+    expect(screen.getByText('Valorização do que você tem')).toBeInTheDocument()
+    expect(screen.getByText('Lucro com vendas')).toBeInTheDocument()
+    expect(screen.getByText('Investido')).toBeInTheDocument()
+    expect(screen.getByText(/^Compra, \d+ cartas?$/)).toBeInTheDocument()
+    expect(screen.getByText('Compra, 1 lacrado')).toBeInTheDocument()
+    expect(screen.getByText(/Trainer's Toolkit \(2025\) \(inglês\)/)).toBeInTheDocument()
+    expect(screen.getByLabelText('aproximadamente')).toBeInTheDocument()
   })
 
   it('invites movements from the empty history', () => {

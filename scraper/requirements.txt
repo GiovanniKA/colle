@@ -5,3 +5,4 @@ pytest
 respx
 pytest-asyncio
 pillow
+numpy

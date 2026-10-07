@@ -30,7 +30,7 @@ describe('Liga favorite (bookmarklet)', () => {
 
   it('asks for the right edition when the card is in several and none matches', () => {
     const { location, alert } = runBookmarklet({ ...page, href: 'https://www.ligapokemon.com.br/?view=cards/card&card=X' })
-    expect(alert).toHaveBeenCalledWith(expect.stringContaining('várias coleções'))
+    expect(alert).toHaveBeenCalledWith(expect.stringContaining('várias expansões'))
     expect(location.href).toBe('https://www.ligapokemon.com.br/?view=cards/card&card=X')
   })
 
@@ -41,7 +41,7 @@ describe('Liga favorite (bookmarklet)', () => {
 
   it('warns when the page is not a card page', () => {
     const { location, alert } = runBookmarklet({ href: 'https://www.ligapokemon.com.br/' })
-    expect(alert).toHaveBeenCalledWith('Abra a página de uma carta na LigaPokemon.')
+    expect(alert).toHaveBeenCalledWith('Abra a página de uma carta ou de um produto na Liga.')
     expect(location.href).toBe('https://www.ligapokemon.com.br/')
   })
 })

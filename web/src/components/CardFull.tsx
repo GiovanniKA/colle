@@ -13,13 +13,18 @@ export function CardFull({ card, variant, onBack, children }: Props) {
   return (
     <ArtPage
       art={cardImageSrc(card, 'low')}
+      title={card.name}
       labelledBy="full-title"
       onBack={onBack}
-      hero={<CardImage card={card} alt={card.name} quality="high" className="mx-auto mt-2 w-3/5 max-w-[17rem] shadow-2xl shadow-black/40" />}
+      hero={
+        <>
+          <CardImage card={card} alt={card.name} quality="high" className="mx-auto mt-2 w-3/5 max-w-[17rem] shadow-2xl shadow-black/40" />
+          <div className="mt-6">
+            <CardFacts card={card} titleId="full-title" variant={variant} />
+          </div>
+        </>
+      }
     >
-      <div className="mt-6">
-        <CardFacts card={card} titleId="full-title" variant={variant} />
-      </div>
       {children}
     </ArtPage>
   )

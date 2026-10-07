@@ -7,7 +7,7 @@ import { CardImage } from './CardImage'
 type Props = { card: CardResult; price?: PriceQuote | null; onSelect: (card: CardResult) => void }
 
 export function CardRow({ card, price, onSelect }: Props) {
-  const details = card.rarity ? `${formatNumber(card)} · ${card.rarity}` : formatNumber(card)
+  const details = card.rarity ? `${formatNumber(card)}, ${card.rarity}` : formatNumber(card)
   return (
     <button
       type="button"

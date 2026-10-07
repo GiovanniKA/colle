@@ -9,7 +9,7 @@ describe('BuyForm', () => {
     const onSubmit = vi.fn().mockResolvedValue({ transaction_id: 1, allocated: [], fell_back_to_equal: false })
     const onDone = vi.fn()
     render(<BuyForm quotes={[makeQuote()]} firstCard={makeCard()} onSubmit={onSubmit} onDone={onDone} />)
-    fireEvent.change(screen.getByLabelText('Pago em dinheiro'), { target: { value: '100,00' } })
+    fireEvent.change(screen.getByLabelText('Valor pago'), { target: { value: '100,00' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(onSubmit).toHaveBeenCalled())
     const payload = onSubmit.mock.calls[0][0]
@@ -20,8 +20,8 @@ describe('BuyForm', () => {
 
   it('blocks a manual split that does not sum to the total', async () => {
     render(<BuyForm quotes={[]} firstCard={makeCard()} onSubmit={vi.fn()} onDone={vi.fn()} />)
-    fireEvent.change(screen.getByLabelText('Pago em dinheiro'), { target: { value: '100,00' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Eu informo' }))
+    fireEvent.change(screen.getByLabelText('Valor pago'), { target: { value: '100,00' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Eu informo' }))
     // Card cost left at 0, total 10000 → mismatch.
     expect(screen.getByText(/precisa bater com o total/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled()

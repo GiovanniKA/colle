@@ -31,7 +31,7 @@ export function MoneyInput({
             setText(e.target.value)
             onChange(textToCents(e.target.value))
           }}
-          className="w-28 bg-transparent py-1 pl-1.5 text-right text-base font-semibold text-text outline-none placeholder:font-normal placeholder:text-off"
+          className="w-28 bg-transparent py-1 pl-1.5 text-right text-base font-semibold text-text outline-none placeholder:font-normal placeholder:text-muted"
         />
       </div>
     </label>

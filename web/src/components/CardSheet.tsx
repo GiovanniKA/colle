@@ -6,6 +6,7 @@ import type { CardResult } from '../search/types'
 import { variantLabel, type Variant } from '../search/versionChips'
 import { CardFacts } from './CardFacts'
 import { CardImage } from './CardImage'
+import { BTN_PRIMARY } from './ui'
 
 const CLOSE_DISTANCE = 80
 const TAP_TOLERANCE = 8
@@ -44,11 +45,11 @@ export function CardSheet({ card, ownedCopies, onClose, onExpand, quotes, varian
 
   return (
     <div className="fixed inset-0 z-20" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-      <div className="absolute inset-0 animate-[fade-in_150ms_ease-out] bg-black/50" onClick={onClose} />
+      <div className="absolute inset-0 animate-[fade-in_150ms_ease-out] bg-black/50" onClick={onClose} aria-hidden="true" />
       <div
         ref={panel}
         tabIndex={-1}
-        className="absolute inset-x-0 bottom-0 mx-auto max-w-xl animate-[slide-up_220ms_ease-out] cursor-pointer touch-none outline-none rounded-t-3xl border-t border-border bg-surface px-5 pt-3 pb-8"
+        className="absolute inset-x-0 bottom-0 mx-auto max-h-[85dvh] max-w-xl animate-[slide-up_220ms_ease-out] cursor-pointer touch-none overflow-y-auto rounded-t-3xl bg-surface px-5 pt-3 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))] outline-none"
         style={{ transform: `translateY(${offset}px)` }}
         onPointerDown={down}
         onPointerMove={move}
@@ -58,19 +59,31 @@ export function CardSheet({ card, ownedCopies, onClose, onExpand, quotes, varian
           setOffset(0)
         }}
       >
-        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-border" aria-hidden="true" />
+        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-off/50" aria-hidden="true" />
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation()
+            onClose()
+          }}
+          onPointerDown={(event) => event.stopPropagation()}
+          aria-label="Fechar"
+          className="absolute top-2 right-2 grid h-11 w-11 place-items-center rounded-full text-muted"
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
         <div className="flex gap-4">
           <CardImage card={card} alt={card.name} quality="low" className="w-28 shrink-0" />
           <CardFacts card={card} titleId="sheet-title" variant={variant} />
         </div>
         {quotes && <SheetPrices card={card} quotes={quotes} />}
         <div className="mt-4 flex items-center justify-between gap-3">
-          <span className="text-sm text-muted">
-            {ownedCopies > 0 ? `Na sua coleção: ${ownedCopies}` : 'Toque para ver mais'}
-          </span>
+          <span className="text-[15px] text-muted">{ownedCopies > 0 ? `Na sua coleção: ${ownedCopies}` : ''}</span>
           {/* The whole panel already expands on tap; this button makes it reachable by keyboard too. */}
-          <button type="button" onClick={onExpand} className="rounded-xl bg-accent px-4 py-2 font-semibold text-on-accent">
-            {ownedCopies > 0 ? 'Ver detalhes e preços' : 'Adicionar à coleção'}
+          <button type="button" onClick={onExpand} className={BTN_PRIMARY}>
+            Ver carta
           </button>
         </div>
       </div>
@@ -83,13 +96,13 @@ function SheetPrices({ card, quotes }: { card: CardResult; quotes: PriceQuote[] 
   const rows = versionPrices(quotes, card)
   if (!rows.some((r) => r.quote)) return <p className="mt-4 text-sm text-muted">Sem preço ainda.</p>
   return (
-    <ul className="mt-4 divide-y divide-border rounded-xl bg-bg/60" aria-label="Preço por versão (NM)">
+    <ul className="mt-4 divide-y divide-border" aria-label="Preço por versão (NM)">
       {rows.map(({ variant, quote }) => (
-        <li key={variant} className="flex items-baseline justify-between gap-3 px-3 py-2">
-          <span>{variantLabel(variant)}</span>
+        <li key={variant} className="flex items-baseline justify-between gap-3 py-2.5">
+          <span>{rows.length > 1 ? variantLabel(variant) : 'Preço'}</span>
           {quote ? (
             <span className="text-right">
-              <b>{shortPrice(quote)}</b>
+              <span className="font-semibold">{shortPrice(quote)}</span>
               <span className="ml-1.5 text-xs text-muted">
                 {SOURCE_LABELS[quote.source]}
                 {quote.condition ? `, ${quote.condition}` : ''}

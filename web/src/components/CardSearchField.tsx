@@ -4,6 +4,7 @@ import { searchCards } from '../search/searchCards'
 import type { CardResult } from '../search/types'
 import { formatNumber } from '../search/groupBySet'
 import { CardImage } from './CardImage'
+import { SearchField } from './ui'
 
 /** Small search used inside the movement forms to pick a card to add as a line. */
 export function CardSearchField({ onPick }: { onPick: (card: CardResult) => void }) {
@@ -27,26 +28,7 @@ export function CardSearchField({ onPick }: { onPick: (card: CardResult) => void
 
   return (
     <div>
-      {/* Not a <form> on purpose: this lives inside the movement form, and forms can't nest. */}
-      <div role="search" className="flex gap-2">
-        <input
-          type="search"
-          aria-label="Buscar carta para adicionar"
-          placeholder="Buscar carta"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              void submit()
-            }
-          }}
-          className="min-w-0 flex-1 rounded-xl bg-surface px-3 py-2 text-base outline-none"
-        />
-        <button type="button" onClick={submit} className="rounded-xl bg-accent px-4 py-2 font-semibold text-on-accent">
-          Buscar
-        </button>
-      </div>
+      <SearchField value={text} onChange={setText} placeholder="Buscar carta para adicionar" onSubmit={() => void submit()} />
       {busy && <p className="mt-2 text-sm text-muted">Buscando…</p>}
       {results && results.length === 0 && !busy && <p className="mt-2 text-sm text-muted">Nada encontrado.</p>}
       {results && results.length > 0 && (
@@ -65,7 +47,7 @@ export function CardSearchField({ onPick }: { onPick: (card: CardResult) => void
                 <CardImage card={card} alt={card.name} quality="low" className="w-8 shrink-0" />
                 <span className="min-w-0">
                   <span className="block truncate text-sm">{card.name}</span>
-                  <span className="block truncate text-xs text-muted">{card.set_name} · {formatNumber(card)}</span>
+                  <span className="block truncate text-xs text-muted">{formatNumber(card)}, {card.set_name}</span>
                 </span>
               </button>
             </li>

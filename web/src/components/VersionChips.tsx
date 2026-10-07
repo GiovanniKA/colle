@@ -4,7 +4,7 @@ import { availableVariants, variantLabel, type Variant } from '../search/version
 /** Only the versions this card has; the one being looked at (e.g. from the collection) stands out. */
 export function VersionChips({ card, selected }: { card: CardResult; selected?: Variant }) {
   const variants = availableVariants(card)
-  if (variants.length === 0) return null
+  if (variants.length <= 1) return null // one version: nothing to tell apart
   return (
     <ul className="flex flex-wrap gap-1.5" aria-label={variants.length === 1 ? 'Versão' : 'Versões'}>
       {variants.map((variant) => (

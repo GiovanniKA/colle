@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allocate, formatProfit, formatSignedBRL, splitByWeights, type AcquiredLine } from './money'
+import { allocate, formatSignedBRL, splitByWeights, type AcquiredLine } from './money'
 
 const line = (cardId: string, quantity = 1, valueCents?: number): AcquiredLine => ({ cardId, variant: 'holo', quantity, valueCents })
 
@@ -43,11 +43,5 @@ describe('formatting', () => {
     expect(formatSignedBRL(40000).replace(/\s/g, ' ')).toBe('+R$ 400,00')
     expect(formatSignedBRL(-1000).replace(/\s/g, ' ')).toBe('-R$ 10,00')
     expect(formatSignedBRL(0).replace(/\s/g, ' ')).toBe('R$ 0,00')
-  })
-
-  it('formats the profit line with both parts', () => {
-    expect(formatProfit({ realized: 40000, unrealized: 83400 }).replace(/\s/g, ' ')).toBe(
-      '+R$ 1.234,00 (realizado +R$ 400,00 · não realizado +R$ 834,00)',
-    )
   })
 })

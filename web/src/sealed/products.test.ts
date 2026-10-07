@@ -7,7 +7,7 @@ const p = (id: number, name: string, kind: string, set_name: string, released_on
 describe('filterProducts', () => {
   const all = [
     p(1, 'Mega Evolution Elite Trainer Box [Mega Gardevoir]', 'ETB', 'ME01: Mega Evolution', '2025-09-26'),
-    p(2, 'Mega Evolution Booster Box', 'Booster box', 'ME01: Mega Evolution', '2025-09-26'),
+    p(2, 'Mega Evolution Booster Box', 'Booster Box', 'ME01: Mega Evolution', '2025-09-26'),
     p(3, '151 Elite Trainer Box', 'ETB', 'SV: Scarlet & Violet 151', '2023-09-22'),
   ]
   it('groups by set and filters by words, type and year', () => {

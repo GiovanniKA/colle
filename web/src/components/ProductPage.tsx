@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { formatBRL } from '../prices/valuation'
-import { LANGUAGES, ligaProductUrl, productsApi, rememberProductTarget, type Language, type ProductItem, type ProductMovement } from '../sealed/api'
+import { displayProductName, displaySetName, LANGUAGES, ligaProductUrl, productsApi, rememberProductTarget, type Language, type ProductItem, type ProductMovement } from '../sealed/api'
 import type { Product } from '../sealed/products'
 import { formatSignedBRL } from '../wallet/money'
 import { ArtPage } from './ArtPage'
 import { MoneyInput } from './MoneyInput'
-import { DateField, FIELD_ROW, PlaceField } from './MovementForm'
+import { DateField, FIELD_ROW, FieldGroup, PlaceField } from './MovementForm'
+import { Approx } from './Approx'
+import { BTN_PRIMARY, BTN_TEXT, ROW, SECTION_TITLE, Segmented, Stepper } from './ui'
 
 type Props = {
   product: Product
@@ -14,6 +16,8 @@ type Props = {
   owned: ProductItem[]
   onChanged: () => void
   onBack: () => void
+  /** −/+ on what is owned (0 removes it). */
+  onSetQuantity?: (id: string, quantity: number) => Promise<void>
 }
 
 type Action = 'have' | 'buy' | 'sell'
@@ -22,12 +26,12 @@ const ACTIONS: { value: Action; label: string }[] = [
   { value: 'buy', label: 'Comprei' },
   { value: 'sell', label: 'Vendi' },
 ]
-const KIND_LABEL: Record<ProductMovement['kind'], string> = { add: 'Entrada', buy: 'Compra', sell: 'Venda' }
+const KIND_LABEL: Record<ProductMovement['kind'], string> = { add: 'Adicionado', buy: 'Compra', sell: 'Venda' }
 const today = () => new Date().toLocaleDateString('sv-SE')
 const day = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('pt-BR')
 
 /** A sealed product: one price (Liga in the chosen language, or the converted TCGplayer one) and what you did with it. */
-export function ProductPage({ product, accessKey, owned, onChanged, onBack }: Props) {
+export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSetQuantity }: Props) {
   const api = productsApi()
   const [language, setLanguage] = useState<Language>(owned[0]?.language ?? 'EN')
   const [liga, setLiga] = useState<Awaited<ReturnType<typeof api.ligaLatest>>>([])
@@ -43,45 +47,37 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack }: Pr
 
   const ligaPrice = liga.find((l) => l.language === language)
   const item = owned.find((i) => i.language === language)
-  const released = product.released_on ? `, lançado em ${day(product.released_on)}` : ''
+  const name = displayProductName(product.name)
+  // The kind says nothing new when the name already has it ("Trainer's Toolkit (2025)").
+  const facts = [name.toLowerCase().includes(product.kind.toLowerCase()) ? '' : product.kind, product.released_on ? `lançado em ${day(product.released_on)}` : '']
+    .filter(Boolean)
+    .join(', ')
 
   return (
     <ArtPage
       art={product.image_url}
+      title={name}
       labelledBy="product-title"
       onBack={onBack}
       hero={
-        product.image_url ? (
-          <img src={product.image_url} alt={product.name} className="mx-auto mt-2 max-h-72 w-auto max-w-[80%] object-contain drop-shadow-2xl" />
-        ) : (
-          <div className="mx-auto mt-2 flex h-48 items-center justify-center text-off">Sem foto</div>
-        )
+        <>
+          {product.image_url ? (
+            <img src={product.image_url} alt={name} className="mx-auto mt-2 max-h-72 w-auto max-w-[80%] object-contain drop-shadow-2xl" />
+          ) : (
+            <div className="mx-auto mt-2 flex h-48 items-center justify-center text-muted">Sem foto</div>
+          )}
+      <div className="mt-6">
+            <p className="text-[15px] text-muted">{displaySetName(product.set_name)}</p>
+            <h2 id="product-title" className="font-display text-[28px] leading-tight font-bold tracking-tight">
+              {name}
+            </h2>
+            {facts && <p className="mt-0.5 text-[15px] text-muted">{facts.charAt(0).toUpperCase() + facts.slice(1)}</p>}
+          </div>
+        </>
       }
     >
-      <div className="mt-6">
-        <p className="text-sm text-muted">{product.set_name}</p>
-        <h2 id="product-title" className="font-display text-[28px] leading-tight font-bold tracking-tight">
-          {product.name}
-        </h2>
-        <p className="mt-0.5 text-muted">
-          {product.kind}
-          {released}
-        </p>
-      </div>
-
-      <div className="mt-4 grid grid-cols-2 rounded-[10px] bg-placeholder p-0.5" role="radiogroup" aria-label="Idioma">
-        {LANGUAGES.map((l) => (
-          <button
-            key={l.value}
-            type="button"
-            role="radio"
-            aria-checked={language === l.value}
-            onClick={() => setLanguage(l.value)}
-            className={`rounded-lg py-1.5 text-sm font-semibold ${language === l.value ? 'bg-surface shadow-sm' : 'text-muted'}`}
-          >
-            {l.label}
-          </button>
-        ))}
+      <div className="mt-4">
+        <Segmented label="Idioma" options={LANGUAGES} value={language} onChange={setLanguage} />
       </div>
 
       <div className="mt-6">
@@ -92,7 +88,10 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack }: Pr
           </>
         ) : product.price_cents !== null ? (
           <>
-            <p className="font-display text-[34px] leading-none font-bold tracking-tight">≈ {formatBRL(product.price_cents)}</p>
+            <p className="font-display text-[34px] leading-none font-bold tracking-tight">
+              <Approx />
+              {formatBRL(product.price_cents)}
+            </p>
             <p className="mt-1.5 text-sm text-muted">
               TCGplayer convertido (US$ {product.price_usd?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               {product.fx_date ? `, PTAX ${day(product.fx_date)}` : ''})
@@ -101,18 +100,28 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack }: Pr
         ) : (
           <p className="text-muted">Sem preço ainda.</p>
         )}
-        {!ligaPrice && (
+        {ligaPrice ? (
+          <a
+            href={ligaProductUrl(product)}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => rememberProductTarget(product, language)}
+            className={`mt-1 inline-flex items-center ${BTN_TEXT}`}
+          >
+            Abrir na Liga
+          </a>
+        ) : (
           <div className="mt-4 rounded-2xl bg-surface p-4 text-sm">
             <p className="font-semibold">Sem preço da Liga em {language === 'EN' ? 'inglês' : 'português'}</p>
-            <p className="mt-1 text-muted">Abra a prateleira da Liga, ache o produto e toque no favorito "Salvar preço": o app pergunta se é este.</p>
+            <p className="mt-1 text-muted">Abra a Liga, ache este produto e toque no favorito "Salvar preço".</p>
             <a
               href={ligaProductUrl(product)}
               target="_blank"
               rel="noreferrer"
               onClick={() => rememberProductTarget(product, language)}
-              className="mt-1 inline-block py-1 font-semibold text-accent"
+              className={`mt-1 inline-flex items-center ${BTN_TEXT}`}
             >
-              Ver na Liga
+              Abrir na Liga
             </a>
           </div>
         )}
@@ -122,6 +131,8 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack }: Pr
         <p className="mt-8 text-muted">Entre com sua chave na aba Coleção para adicionar este produto.</p>
       ) : (
         <Actions
+          onSetQuantity={onSetQuantity}
+          owned={owned}
           product={product}
           language={language}
           item={item}
@@ -135,14 +146,14 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack }: Pr
 
       {movements.length > 0 && (
         <section className="mt-8" aria-labelledby="product-history">
-          <h3 id="product-history" className="font-display text-xl font-bold tracking-tight">
+          <h3 id="product-history" className={SECTION_TITLE}>
             Histórico
           </h3>
           <ul className="mt-1">
             {movements.map((m) => (
-              <li key={m.id} className="flex items-baseline justify-between gap-3 border-b border-border py-2.5 last:border-0">
-                <span>
-                  {KIND_LABEL[m.kind]} de {m.quantity}, {m.language === 'EN' ? 'inglês' : 'português'}
+              <li key={m.id} className={ROW}>
+                <span className="flex-1">
+                  {KIND_LABEL[m.kind]}, {m.quantity} em {m.language === 'EN' ? 'inglês' : 'português'}
                   <span className="block text-xs text-muted">
                     {day(m.happened_on)}
                     {m.place ? `, ${m.place}` : ''}
@@ -164,25 +175,33 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack }: Pr
 }
 
 /** "Já tenho" (no money), "Comprei" (paid, becomes cost) and "Vendi" (received, realizes profit). */
-function Actions({ product, language, item, accessKey, onDone }: { product: Product; language: Language; item?: ProductItem; accessKey: string; onDone: () => void }) {
-  const [action, setAction] = useState<Action>('have')
+function Actions({ product, language, item, owned, accessKey, onDone, onSetQuantity }: { product: Product; language: Language; item?: ProductItem; owned: ProductItem[]; accessKey: string; onDone: () => void; onSetQuantity?: (id: string, quantity: number) => Promise<void> }) {
+  const [chosen, setAction] = useState<Action>('have')
   const [quantity, setQuantity] = useState(1)
   const [total, setTotal] = useState(0)
   const [date, setDate] = useState(today)
   const [place, setPlace] = useState('')
   const [status, setStatus] = useState<{ kind: 'idle' | 'saving' } | { kind: 'done' | 'error'; text: string }>({ kind: 'idle' })
   const actions = item ? ACTIONS : ACTIONS.filter((a) => a.value !== 'sell')
+  // "Vendi" disappears when nothing is left (or in another language): never keep it selected.
+  const action: Action = actions.some((a) => a.value === chosen) ? chosen : 'have'
   const max = action === 'sell' ? (item?.quantity ?? 0) : 9999
   const needsMoney = action !== 'have'
+  const count = owned.reduce((n, i) => n + i.quantity, 0)
+  const lang = language === 'EN' ? 'inglês' : 'português'
 
   const save = async () => {
     const api = productsApi()
     setStatus({ kind: 'saving' })
     try {
-      if (action === 'sell' && item) await api.sell(accessKey, item.id, quantity, { totalCents: total, happenedOn: date, place })
-      else await api.add(accessKey, product.id, language, quantity, action === 'buy' ? { totalCents: total, happenedOn: date, place } : undefined)
+      if (action === 'sell') {
+        if (!item) throw new Error('Você não tem este produto neste idioma.')
+        await api.sell(accessKey, item.id, quantity, { totalCents: total, happenedOn: date, place })
+      } else await api.add(accessKey, product.id, language, quantity, action === 'buy' ? { totalCents: total, happenedOn: date, place } : undefined)
       setStatus({ kind: 'done', text: action === 'sell' ? 'Venda registrada' : action === 'buy' ? 'Compra registrada' : 'Adicionado à coleção' })
       setQuantity(1)
+      setTotal(0)
+      setAction('have')
       onDone()
     } catch (error) {
       setStatus({ kind: 'error', text: error instanceof Error ? error.message : 'Não deu para salvar.' })
@@ -191,65 +210,61 @@ function Actions({ product, language, item, accessKey, onDone }: { product: Prod
 
   return (
     <section className="mt-8" aria-labelledby="product-actions">
-      <h3 id="product-actions" className="font-display text-xl font-bold tracking-tight">
-        Na sua coleção{item ? `: ${item.quantity}` : ''}
+      <h3 id="product-actions" className={SECTION_TITLE}>
+        Na sua coleção{count ? `: ${count}` : ''}
       </h3>
-      {item && item.cost_quantity > 0 && (
-        <p className="text-sm text-muted">Preço médio pago {formatBRL(Math.round(item.cost_cents / item.cost_quantity))}</p>
+      {owned.length > 0 && (
+        <ul className="mt-1">
+          {owned.map((o) => (
+            <li key={o.id} className={ROW}>
+              <span className="flex-1">
+                {o.language === 'EN' ? 'Inglês' : 'Português'}
+                {o.cost_quantity > 0 && <span className="block text-[13px] text-muted">Preço médio pago {formatBRL(Math.round(o.cost_cents / o.cost_quantity))}</span>}
+              </span>
+              {onSetQuantity ? (
+                <Stepper value={o.quantity} min={0} name={product.name} onChange={(n) => {
+                    if (n === 0 && !window.confirm(`Remover ${displayProductName(product.name)} da coleção?`)) return
+                    void onSetQuantity(o.id, n).then(onDone)
+                  }} />
+              ) : (
+                <span className="font-semibold">{o.quantity}</span>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
-      <div className={`mt-3 grid rounded-[10px] bg-placeholder p-0.5 ${actions.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`} role="radiogroup" aria-label="O que aconteceu">
-        {actions.map((a) => (
-          <button
-            key={a.value}
-            type="button"
-            role="radio"
-            aria-checked={action === a.value}
-            onClick={() => {
-              setAction(a.value)
-              setQuantity(1)
-              setStatus({ kind: 'idle' })
-            }}
-            className={`rounded-lg py-1.5 text-sm font-semibold ${action === a.value ? 'bg-surface shadow-sm' : 'text-muted'}`}
-          >
-            {a.label}
-          </button>
-        ))}
+      <div className="mt-3 space-y-3">
+        <Segmented
+          label="O que aconteceu"
+          options={actions}
+          value={action}
+          onChange={(a) => {
+            setAction(a)
+            setQuantity(1)
+            setStatus({ kind: 'idle' })
+          }}
+        />
+        <FieldGroup>
+          <div className={FIELD_ROW}>
+            <span>Quantidade</span>
+            <Stepper value={quantity} onChange={setQuantity} max={max} name={product.name} />
+          </div>
+          {needsMoney && (
+            <>
+              <MoneyInput key={`${action}-${status.kind}`} valueCents={total} onChange={setTotal} label={action === 'sell' ? 'Recebido no total' : 'Valor pago'} />
+              <DateField value={date} onChange={setDate} />
+              <PlaceField value={place} onChange={setPlace} />
+            </>
+          )}
+        </FieldGroup>
+        <button type="button" onClick={save} disabled={status.kind === 'saving' || (needsMoney && total <= 0)} className={`w-full ${BTN_PRIMARY}`}>
+          {status.kind === 'saving' ? 'Salvando…' : action === 'have' ? `Adicionar em ${lang}` : action === 'buy' ? 'Registrar compra' : 'Registrar venda'}
+        </button>
+        <p aria-live="polite" className="text-center text-sm empty:hidden">
+          {status.kind === 'done' && <span className="font-semibold text-ok">{status.text}</span>}
+          {status.kind === 'error' && status.text}
+        </p>
       </div>
-      <div className="mt-3 space-y-2">
-        <div className={FIELD_ROW}>
-          <span>Quantidade</span>
-          <span className="flex items-center gap-3">
-            <button type="button" aria-label="Diminuir" disabled={quantity <= 1} onClick={() => setQuantity(quantity - 1)} className="h-8 w-8 rounded-full bg-placeholder font-semibold disabled:opacity-40">
-              −
-            </button>
-            <span className="w-6 text-center font-semibold" aria-live="polite">
-              {quantity}
-            </span>
-            <button type="button" aria-label="Aumentar" disabled={quantity >= max} onClick={() => setQuantity(quantity + 1)} className="h-8 w-8 rounded-full bg-placeholder font-semibold disabled:opacity-40">
-              +
-            </button>
-          </span>
-        </div>
-        {needsMoney && (
-          <>
-            <MoneyInput key={action} valueCents={total} onChange={setTotal} label={action === 'sell' ? 'Recebido no total' : 'Pago no total'} />
-            <DateField value={date} onChange={setDate} />
-            <PlaceField value={place} onChange={setPlace} />
-          </>
-        )}
-      </div>
-      <p aria-live="polite" className="mt-2 min-h-5 text-sm">
-        {status.kind === 'done' && <span className="font-semibold text-ok">{status.text}</span>}
-        {status.kind === 'error' && status.text}
-      </p>
-      <button
-        type="button"
-        onClick={save}
-        disabled={status.kind === 'saving' || (needsMoney && total <= 0)}
-        className="mt-1 w-full rounded-xl bg-accent px-5 py-3 font-semibold text-on-accent disabled:opacity-50"
-      >
-        {status.kind === 'saving' ? 'Salvando…' : action === 'have' ? `Adicionar em ${language === 'EN' ? 'inglês' : 'português'}` : action === 'buy' ? 'Registrar compra' : 'Registrar venda'}
-      </button>
     </section>
   )
 }

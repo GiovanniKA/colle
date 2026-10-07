@@ -20,7 +20,7 @@ describe('PricePanel', () => {
       'NM R$ 3.000,00',
       'D R$ 1.350,00',
     ])
-    expect(screen.getByText(/menor, todas as condições/)).toBeInTheDocument()
+    expect(screen.getByText(/Menor preço, qualquer condição/)).toBeInTheDocument()
   })
 
   it('asks the Mac for a card with no Liga price and shows it as pending', () => {
@@ -29,8 +29,8 @@ describe('PricePanel', () => {
     expect(onRequest).toHaveBeenCalledWith(card.id)
     rerender(<PricePanel card={card} quotes={[]} ready pending={[card.id]} onRequest={onRequest} />)
     expect(onRequest).toHaveBeenCalledTimes(1)
-    expect(screen.getByText('Pendente: buscando na Liga')).toBeInTheDocument()
-    expect(screen.getByText('Ver na Liga agora')).toHaveAttribute('href', expect.stringContaining('ligapokemon.com.br'))
+    expect(screen.getByText('Buscando o preço na Liga')).toBeInTheDocument()
+    expect(screen.getByText('Abrir na Liga')).toHaveAttribute('href', expect.stringContaining('ligapokemon.com.br'))
   })
 
   it('does not ask when there is a Liga price, or before the key is in', () => {

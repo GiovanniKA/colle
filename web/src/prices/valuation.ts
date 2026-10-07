@@ -97,17 +97,6 @@ export function formatBRL(cents: number): string {
   return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
 
-/** "≈ R$ 576,05 · US$ 110,50 × 5,2132 (PTAX 05/10)" for converted quotes; plain value otherwise. */
-export function describeQuote(quote: PriceQuote): string {
-  const value = formatBRL(quote.price_cents)
-  if (quote.original_currency && quote.original_amount != null && quote.fx_rate != null) {
-    const original = quote.original_amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })
-    const rate = quote.fx_rate.toLocaleString('pt-BR', { minimumFractionDigits: 4 })
-    const day = quote.fx_date ? ` (PTAX ${quote.fx_date.slice(8, 10)}/${quote.fx_date.slice(5, 7)})` : ''
-    return `≈ ${value} · US$ ${original} × ${rate}${day}`
-  }
-  return value
-}
 
 
 /** Market price (cents) for one card+variant, any condition, like _best_price(card, variant) in SQL. */

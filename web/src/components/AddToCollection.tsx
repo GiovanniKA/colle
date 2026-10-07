@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { CONDITION_NAMES, CONDITIONS, type CollectionItem, type Condition, type NewItem } from '../collection/types'
 import type { CollectionState } from '../collection/useCollection'
 import type { CardResult } from '../search/types'
-import { availableVariants, variantLabel, type Variant } from '../search/versionChips'
+import { availableVariants, variantLabel, type Variant, versionPrefix } from '../search/versionChips'
+import { FIELD_ROW, FieldGroup } from './MovementForm'
+import { BTN_PRIMARY, BTN_TEXT, ROW, SECTION_TITLE, Segmented, Stepper } from './ui'
 
 type Props = {
   card: CardResult
@@ -10,18 +12,35 @@ type Props = {
   status: CollectionState['status']
   onAdd: (item: NewItem) => Promise<unknown>
   onGoToCollection: () => void
+  /** −/+ on a copy already owned (0 removes it). */
+  onSetQuantity?: (id: string, quantity: number) => Promise<void>
+  /** Opens the buy / sell form with this card. */
+  onBuy?: () => void
+  onSell?: () => void
 }
 
-/** "Adicionar à coleção" form on the card screen: only the versions this card really has. */
-export function AddToCollection({ card, owned, status: collectionStatus, onAdd, onGoToCollection }: Props) {
+type Action = 'have' | 'buy' | 'sell'
+
+/** "Na sua coleção" on the card screen: what you have, and Já tenho / Comprei / Vendi (like sealed products). */
+export function AddToCollection({ card, owned, status: collectionStatus, onAdd, onGoToCollection, onSetQuantity, onBuy, onSell }: Props) {
   const variants = availableVariants(card)
   const [variant, setVariant] = useState<Variant | undefined>(variants[0])
   const [condition, setCondition] = useState<Condition>('NM')
   const [quantity, setQuantity] = useState(1)
+  const [chosen, setAction] = useState<Action>('have')
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const total = owned.reduce((n, i) => n + i.quantity, 0)
+  const actions: { value: Action; label: string }[] = [
+    { value: 'have', label: 'Já tenho' },
+    ...(onBuy ? [{ value: 'buy' as const, label: 'Comprei' }] : []),
+    ...(onSell && owned.length ? [{ value: 'sell' as const, label: 'Vendi' }] : []),
+  ]
+  const action = actions.some((a) => a.value === chosen) ? chosen : 'have'
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
+    if (action === 'buy') return onBuy?.()
+    if (action === 'sell') return onSell?.()
     if (!variant) return
     setStatus('saving')
     try {
@@ -34,19 +53,34 @@ export function AddToCollection({ card, owned, status: collectionStatus, onAdd, 
   }
 
   return (
-    <section className="mt-6 rounded-2xl bg-surface p-4" aria-labelledby="add-title">
-      <h3 id="add-title" className="font-display text-lg font-semibold">
-        Minha coleção
+    <section className="mt-8" aria-labelledby="add-title">
+      <h3 id="add-title" className={SECTION_TITLE}>
+        Na sua coleção{total ? `: ${total}` : ''}
       </h3>
-      <OwnedList owned={owned} />
+      {owned.length > 0 && (
+        <ul className="mt-1">
+          {owned.map((item) => (
+            <li key={item.id} className={ROW}>
+              <span className="flex-1">{versionPrefix(item.card, item.variant) + item.condition}</span>
+              {onSetQuantity ? (
+                <Stepper value={item.quantity} min={0} name={item.card.name} onChange={(n) => {
+                    if (n === 0 && !window.confirm(`Remover ${item.card.name} (${versionPrefix(item.card, item.variant)}${item.condition}) da coleção?`)) return
+                    void onSetQuantity(item.id, n)
+                  }} />
+              ) : (
+                <span className="font-semibold">{item.quantity}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {collectionStatus === 'locked' ? (
         <p className="mt-2 text-muted">
           Para adicionar cartas, entre com sua chave na aba{' '}
-          <button type="button" onClick={onGoToCollection} className="-my-2 py-2 font-semibold text-accent underline">
+          <button type="button" onClick={onGoToCollection} className={BTN_TEXT}>
             Coleção
           </button>
-          .
         </p>
       ) : collectionStatus === 'loading' ? (
         <p className="mt-2 text-muted">Carregando sua coleção…</p>
@@ -55,114 +89,51 @@ export function AddToCollection({ card, owned, status: collectionStatus, onAdd, 
       ) : variants.length === 0 ? (
         <p className="mt-2 text-muted">O catálogo não informa as versões desta carta, então ainda não dá para adicioná-la.</p>
       ) : (
-        <form onSubmit={submit} className="mt-3 space-y-4">
-          <ChipGroup
-            legend="Versão"
-            name="variant"
-            options={variants.map((v) => ({ value: v, label: variantLabel(v) }))}
-            value={variant}
-            onChange={(v) => {
-              setVariant(v)
-              setStatus('idle')
-            }}
-          />
-          <ChipGroup
-            legend="Condição"
-            name="condition"
-            options={CONDITIONS.map((c) => ({ value: c, label: c, title: CONDITION_NAMES[c] }))}
-            value={condition}
-            onChange={(c) => {
-              setCondition(c)
-              setStatus('idle')
-            }}
-            hint={CONDITION_NAMES[condition]}
-          />
-          <div className="flex items-end justify-between gap-4">
-            <Stepper value={quantity} onChange={setQuantity} />
-            <button
-              type="submit"
-              disabled={status === 'saving'}
-              className="rounded-xl bg-accent px-5 py-3 font-semibold text-on-accent active:scale-[0.97] disabled:opacity-60"
-            >
-              {status === 'saving' ? 'Adicionando…' : 'Adicionar'}
-            </button>
-          </div>
-          <p role="status" className="min-h-6 text-sm">
-            {status === 'saved' && <span className="font-semibold text-ok">Adicionada à coleção ✓</span>}
+        <form onSubmit={submit} className="mt-3 space-y-3">
+          {actions.length > 1 && (
+            <Segmented
+              label="O que aconteceu"
+              options={actions}
+              value={action}
+              onChange={(a) => {
+                setAction(a)
+                setStatus('idle')
+              }}
+            />
+          )}
+          {action === 'have' ? (
+            <FieldGroup>
+              {variants.length > 1 && (
+                <div className="px-4 py-2.5">
+                  <Segmented label="Versão" size="sm" options={variants.map((v) => ({ value: v, label: variantLabel(v) }))} value={variant ?? variants[0]} onChange={setVariant} />
+                </div>
+              )}
+              <div className="space-y-1.5 px-4 py-2.5">
+                <p className="flex justify-between text-sm">
+                  <span>Condição</span>
+                  <span className="text-muted">{CONDITION_NAMES[condition]}</span>
+                </p>
+                <Segmented label="Condição" size="sm" options={CONDITIONS.map((c) => ({ value: c, label: c }))} value={condition} onChange={setCondition} />
+              </div>
+              <div className={FIELD_ROW}>
+                <span>Quantidade</span>
+                <Stepper value={quantity} onChange={setQuantity} name={card.name} />
+              </div>
+            </FieldGroup>
+          ) : (
+            <p className="text-sm text-muted">
+              {action === 'buy' ? 'Abre a compra com esta carta: valor pago, data, frete e cartas dadas.' : 'Abre a venda com esta carta: valor recebido, data e frete.'}
+            </p>
+          )}
+          <button type="submit" disabled={status === 'saving'} className={`w-full ${BTN_PRIMARY}`}>
+            {action === 'buy' ? 'Registrar compra' : action === 'sell' ? 'Registrar venda' : status === 'saving' ? 'Adicionando…' : 'Adicionar à coleção'}
+          </button>
+          <p role="status" className="text-center text-sm empty:hidden">
+            {status === 'saved' && <span className="font-semibold text-ok">Adicionada à coleção</span>}
             {status === 'error' && <span className="text-muted">Não deu para adicionar. Tente de novo.</span>}
           </p>
         </form>
       )}
     </section>
-  )
-}
-
-function OwnedList({ owned }: { owned: CollectionItem[] }) {
-  if (owned.length === 0) return <p className="mt-1 text-sm text-muted">Você ainda não tem esta carta.</p>
-  return (
-    <ul className="mt-1 text-sm">
-      {owned.map((item) => (
-        <li key={item.id}>
-          <span className="font-semibold">{item.quantity}×</span> {variantLabel(item.variant)} · {item.condition}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-type ChipGroupProps<T extends string> = {
-  legend: string
-  name: string
-  options: { value: T; label: string; title?: string }[]
-  value: T | undefined
-  onChange: (value: T) => void
-  hint?: string
-}
-
-function ChipGroup<T extends string>({ legend, name, options, value, onChange, hint }: ChipGroupProps<T>) {
-  return (
-    <fieldset>
-      <legend className="mb-1.5 text-sm text-muted">
-        {legend}
-        {hint && <span className="ml-1">· {hint}</span>}
-      </legend>
-      <div className="flex flex-wrap gap-1.5">
-        {options.map((option) => (
-          <label key={option.value} title={option.title} className="cursor-pointer">
-            <input
-              type="radio"
-              name={name}
-              value={option.value}
-              checked={value === option.value}
-              onChange={() => onChange(option.value)}
-              className="peer sr-only"
-            />
-            <span className="block rounded-lg border border-border px-3 py-2 font-semibold peer-checked:border-accent peer-checked:bg-accent peer-checked:text-on-accent peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
-              {option.label}
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
-
-export function Stepper({ value, onChange, min = 1, label = 'Quantidade' }: { value: number; onChange: (n: number) => void; min?: number; label?: string }) {
-  const button = 'h-10 w-10 rounded-lg border border-border text-xl font-semibold disabled:opacity-40'
-  return (
-    <div>
-      <p className="mb-1.5 text-sm text-muted">{label}</p>
-      <div className="flex items-center gap-2">
-        <button type="button" className={button} onClick={() => onChange(value - 1)} disabled={value <= min} aria-label="Diminuir">
-          −
-        </button>
-        <span className="w-8 text-center text-lg font-semibold" aria-live="polite">
-          {value}
-        </span>
-        <button type="button" className={button} onClick={() => onChange(value + 1)} aria-label="Aumentar">
-          +
-        </button>
-      </div>
-    </div>
   )
 }

@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { pricesApi, type HistoryPoint } from '../prices/api'
 import { historySeries } from '../prices/history'
 import { LineChart } from './LineChart'
+import { Approx } from './Approx'
+import { BTN_TEXT } from './ui'
 import { ligaSearchUrl } from '../prices/liga'
 import { rememberMypTarget } from '../prices/myp'
 import { PRICE_CONDITIONS, type PriceKind, type PriceQuote } from '../prices/types'
-import { describeQuote, formatBRL, KIND_LABELS, latestLigaByCondition, shortPrice, SOURCE_LABELS, VALUE_RULES, versionPrices } from '../prices/valuation'
+import { formatBRL, latestLigaByCondition, shortPrice, SOURCE_LABELS, VALUE_RULES, versionPrices } from '../prices/valuation'
 import type { CardResult } from '../search/types'
-import { availableVariants, variantLabel, type Variant } from '../search/versionChips'
+import { availableVariants, variantLabel, type Variant, versionPrefix } from '../search/versionChips'
 
 const KIND_ORDER: PriceKind[] = ['min', 'avg', 'max', 'market']
 
@@ -54,6 +56,9 @@ export function PricePanel({ card, quotes, ready, pending = [], onRequest, acces
   const shownVariant = variant ?? versionPrices(quotes, card).find((v) => v.quote)?.variant
   const headline = shownVariant ? versionPrices(quotes, card).find((v) => v.variant === shownVariant)?.quote : null
   const row = 'flex items-baseline justify-between gap-3 border-b border-border py-2.5 last:border-0'
+  // The headline already shows one quote: don't list it again under "Outras referências".
+  const extra = others.filter((q) => !(headline && q.source === headline.source && q.kind === headline.kind && q.variant === headline.variant && q.condition === headline.condition))
+  const perCondition = headline?.source === 'liga' || headline?.source === 'mypcards'
 
   return (
     <section className="mt-6" aria-labelledby="prices-title">
@@ -67,44 +72,43 @@ export function PricePanel({ card, quotes, ready, pending = [], onRequest, acces
         <>
           {headline && shownVariant && (
             <div>
-              <p className="font-display text-[34px] leading-none font-bold tracking-tight">{shortPrice(headline)}</p>
-              <p className="mt-1.5 text-sm text-muted">
-                {variantLabel(shownVariant)}, NM, {SOURCE_LABELS[headline.source]}
+              <p className="font-display text-[34px] leading-none font-bold tracking-tight">
+                {headline.source === 'tcgplayer' && <Approx />}
+                {formatBRL(headline.price_cents)}
+              </p>
+              <p className="mt-1.5 text-[15px] text-muted">
+                {versionPrefix(card, shownVariant)}
+                {perCondition ? 'NM, ' : ''}
+                {SOURCE_LABELS[headline.source]}
               </p>
             </div>
           )}
           {accessKey && <PriceHistory card={card} accessKey={accessKey} variant={shownVariant} load={loadHistory} />}
 
           {!hasLiga && (
-            <div className="mt-5 rounded-2xl bg-surface p-4 text-sm" role="status">
-              <p className="font-semibold">{isPending ? 'Pendente: buscando na Liga' : 'Sem preço da Liga ainda'}</p>
+            <div className="mt-5 rounded-2xl bg-surface p-4 text-[15px]" role="status">
+              <p className="font-semibold">{isPending ? 'Buscando o preço na Liga' : 'Sem preço da Liga ainda'}</p>
               <p className="mt-1 text-muted">
                 {isPending
-                  ? 'Seu Mac busca esta carta em até 10 minutos, quando estiver ligado. Enquanto isso:'
-                  : 'Abra a carta na Liga e toque no favorito "Salvar preço" (instruções na aba Coleção).'}
+                  ? 'Seu Mac busca esta carta em até 10 minutos, quando estiver ligado.'
+                  : 'Na página da carta na Liga ou na MYP, toque no favorito "Salvar preço".'}
               </p>
-              <div className="mt-1 flex gap-5">
-                <a href={ligaSearchUrl(card)} target="_blank" rel="noreferrer" className="inline-block py-1 font-semibold text-accent">
-                  Ver na Liga agora
-                </a>
-                <a
-                  href="https://mypcards.com/pokemon"
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() => rememberMypTarget(card)}
-                  className="inline-block py-1 font-semibold text-accent"
-                >
-                  Ver na MYP
-                </a>
-              </div>
-              <p className="mt-1 text-xs text-muted">Na página da carta na MYP, toque no favorito "Salvar preço": o app pergunta se é esta carta.</p>
+              <a
+                href="https://mypcards.com/pokemon"
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => rememberMypTarget(card)}
+                className={`mt-1 inline-flex items-center ${BTN_TEXT}`}
+              >
+                Abrir na MYP
+              </a>
             </div>
           )}
 
           {variants.map((v) => (
             <div key={v} className="mt-6">
-              <h4 className="text-sm text-muted">
-                {variantLabel(v)} na Liga, menor preço por condição
+              <h4 className="text-[15px] text-muted">
+                {versionPrefix(card, v) ? `${variantLabel(v)} na Liga` : 'Na Liga'}, menor preço por condição
               </h4>
               <ul className="mt-1" aria-label={`Liga, ${variantLabel(v)}, por condição`}>
                 {PRICE_CONDITIONS.map((condition) => {
@@ -123,26 +127,27 @@ export function PricePanel({ card, quotes, ready, pending = [], onRequest, acces
           ))}
           {variants.length > 0 && <p className="mt-1 text-xs text-muted">Qualquer idioma, coletado em {day(byCondition[0].collected_at)}</p>}
 
-          {others.length > 0 && (
+          {extra.length > 0 && (
             <div className="mt-6">
-              <h4 className="text-sm text-muted">Outras referências</h4>
+              <h4 className="text-[15px] text-muted">Outras referências</h4>
               <ul className="mt-1">
-                {others.map((q) => (
+                {extra.map((q) => (
                   <li key={`${q.variant}-${q.source}-${q.kind}`} className={row}>
                     <span className="min-w-0">
-                      {variantLabel(q.variant)}, {SOURCE_LABELS[q.source]}
+                      {versionPrefix(card, q.variant)}
+                      {SOURCE_LABELS[q.source]}
                       <span className="block text-xs text-muted">
-                        {KIND_LABELS[q.kind]}
-                        {q.source === 'liga' ? ', todas as condições' : ''}, {day(q.collected_at)}
+                        {q.kind === 'market' ? 'Preço de mercado' : 'Menor preço'}
+                        {q.source === 'liga' ? ', qualquer condição' : ''}, {day(q.collected_at)}
                       </span>
                     </span>
-                    <span className="text-right font-semibold">{describeQuote(q).split(' · ')[0]}</span>
+                    <span className="text-right font-semibold">{shortPrice(q)}</span>
                   </li>
                 ))}
               </ul>
             </div>
           )}
-          <a href={ligaSearchUrl(card)} target="_blank" rel="noreferrer" className="mt-4 inline-block py-2 text-accent">
+          <a href={ligaSearchUrl(card)} target="_blank" rel="noreferrer" className={`mt-4 inline-flex items-center ${BTN_TEXT}`}>
             Abrir na Liga
           </a>
         </>

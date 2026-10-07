@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { formatBRL } from '../prices/valuation'
+import { Segmented } from './ui'
 
 export type Series = { label: string; color: string; points: { x: number; y: number }[]; dashed?: boolean }
 
@@ -54,7 +55,7 @@ export function LineChart({ series, description, height = 150, formatX = shortDa
           const last = s.points.at(-1)
           return (
             <g key={s.label}>
-              <path d={d} fill="none" stroke={s.color} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dashed ? '4 4' : undefined} opacity={s.dashed ? 0.7 : 1} />
+              <path d={d} fill="none" stroke={s.color} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dashed ? '4 4' : undefined}  />
               {last && !s.dashed && <circle cx={sx(last.x)} cy={sy(last.y)} r="3.5" fill={s.color} />}
             </g>
           )
@@ -69,19 +70,8 @@ export function LineChart({ series, description, height = 150, formatX = shortDa
         )}
       </svg>
       {periods.length > 1 && (
-        <div className="mt-2 flex justify-between" role="radiogroup" aria-label="Período">
-          {periods.map((p) => (
-            <button
-              key={p.label}
-              type="button"
-              role="radio"
-              aria-checked={period === p.label}
-              onClick={() => setPeriod(p.label)}
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${period === p.label ? 'bg-accent text-on-accent' : 'text-muted'}`}
-            >
-              {p.label}
-            </button>
-          ))}
+        <div className="mt-3">
+          <Segmented label="Período" size="sm" options={periods.map((p) => ({ value: p.label, label: p.label }))} value={period} onChange={setPeriod} />
         </div>
       )}
       {series.length > 1 && (

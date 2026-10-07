@@ -7,10 +7,11 @@ import type { CardResult } from '../search/types'
 import { CardSearchField } from './CardSearchField'
 import { MoneyInput } from './MoneyInput'
 import { MovementLine, newLine, type Line } from './MovementLine'
-import { FormShell, DateField, PlaceField } from './MovementForm'
+import { FieldGroup, FormShell, DateField, PlaceField } from './MovementForm'
+import { Chevron, Segmented, SECTION_TITLE } from './ui'
 
 const METHODS: { value: SplitMethod; label: string }[] = [
-  { value: 'proportional', label: 'Por valor' },
+  { value: 'proportional', label: 'Pelo preço' },
   { value: 'equal', label: 'Dividir igual' },
   { value: 'manual', label: 'Eu informo' },
 ]
@@ -83,13 +84,15 @@ export function BuyForm({
 
   return (
     <FormShell title="Registrar compra" onClose={onDone} onSubmit={submit} canSave={canSave} saving={status === 'saving'} message={status === 'error' ? message : ''}>
-      <DateField value={happenedOn} onChange={setHappenedOn} />
-      <PlaceField value={place} onChange={setPlace} />
-      <MoneyInput valueCents={cash} onChange={setCash} label="Pago em dinheiro" />
-      <MoneyInput valueCents={freight} onChange={setFreight} label="Frete (entra no custo)" />
+      <FieldGroup>
+        <DateField value={happenedOn} onChange={setHappenedOn} />
+        <PlaceField value={place} onChange={setPlace} />
+        <MoneyInput valueCents={cash} onChange={setCash} label="Valor pago" />
+        <MoneyInput valueCents={freight} onChange={setFreight} label="Frete (entra no custo)" />
+      </FieldGroup>
 
       <section>
-        <h3 className="mb-2 font-semibold">Cartas compradas</h3>
+        <h3 className={`mb-2 ${SECTION_TITLE}`}>Cartas compradas</h3>
         <CardSearchField onPick={(card) => setAcquired((a) => [...a, newLine(card)])} />
         <div className="mt-3 space-y-3">
           {acquired.map((line, i) => (
@@ -105,33 +108,24 @@ export function BuyForm({
         </div>
       </section>
 
-      <fieldset>
-        <legend className="mb-1.5 text-sm text-muted">Como dividir o custo</legend>
-        <div className="grid grid-cols-3 rounded-[10px] bg-placeholder p-0.5">
-          {METHODS.map((m) => (
-            <button
-              key={m.value}
-              type="button"
-              aria-pressed={method === m.value}
-              onClick={() => setMethod(m.value)}
-              className={`rounded-lg px-2 py-1.5 text-sm font-semibold ${method === m.value ? 'bg-surface text-text shadow-sm' : 'text-muted'}`}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
+      <section>
+        <h3 className="mb-1.5 text-sm text-muted">Como dividir o custo</h3>
+        <Segmented label="Como dividir o custo" options={METHODS.map((m) => ({ value: m.value, label: m.label }))} value={method} onChange={setMethod} />
         {method === 'proportional' && alloc.fellBackToEqual && (
-          <p className="mt-2 text-sm text-muted">Alguma carta está sem preço, então dividi igual. Você pode usar "Eu informo".</p>
+          <p className="mt-2 text-sm text-muted">Uma carta está sem preço, então o custo foi dividido igual. Se quiser, use "Eu informo".</p>
         )}
         {manualOff && (
           <p className="mt-2 text-sm">
             A soma ({formatBRL(manualSum)}) precisa bater com o total {formatBRL(total)} ({formatSignedBRL(total - manualSum)}).
           </p>
         )}
-      </fieldset>
+      </section>
 
-      <details className="rounded-xl bg-surface px-4 py-3">
-        <summary className="cursor-pointer font-semibold">Dei cartas como parte do pagamento (entrada)</summary>
+      <details className="group rounded-xl bg-surface px-4 py-3">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+          Dei cartas como parte do pagamento
+          <Chevron />
+        </summary>
         <div className="mt-2">
           <CardSearchField onPick={(card) => setTradein((t) => [...t, newLine(card)])} />
           <div className="mt-3 space-y-3">
@@ -145,7 +139,7 @@ export function BuyForm({
               />
             ))}
           </div>
-          {tradeinTotal > 0 && <p className="mt-2 text-sm text-muted">Entrada em cartas: {formatBRL(tradeinTotal)}. Total a ratear: {formatBRL(total)}.</p>}
+          {tradeinTotal > 0 && <p className="mt-2 text-sm text-muted">Cartas dadas: {formatBRL(tradeinTotal)}. Total a dividir: {formatBRL(total)}.</p>}
         </div>
       </details>
     </FormShell>

@@ -18,7 +18,7 @@ export type Product = {
 export type SealedFilters = { text: string; kind: string | null; year: string | null }
 
 export async function loadProducts(client: Pick<typeof supabase, 'from'> = supabase): Promise<Product[]> {
-  const { data, error } = await client.from('products').select('*').order('released_on', { ascending: false }).order('name')
+  const { data, error } = await client.from('products').select('*').order('released_on', { ascending: false, nullsFirst: false }).order('name')
   if (error) throw new Error(error.message)
   return (data ?? []) as Product[]
 }
