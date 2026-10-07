@@ -1,4 +1,5 @@
 import type { CardResult } from '../search/types'
+import { MYP_BOOKMARK } from './myp'
 import type { LigaCapture } from './types'
 
 const LIGA = 'https://www.ligapokemon.com.br/'
@@ -9,13 +10,13 @@ export function ligaSearchUrl(card: Pick<CardResult, 'name'>): string {
 }
 
 /**
- * Bookmarklet the owner saves as a favorite and taps on a Liga card page. It reads the price
+ * Bookmarklet the owner saves as a favorite and taps on a Liga (or MYP, see myp.ts) card page. It reads the price
  * summary the page already has (`cards_editions`, the same numbers shown on screen as
  * "Preço Médio de Venda no Marketplace") and opens the app with it in the address (#liga=...).
  * It carries no key: the app saves it with the key stored on the device.
  */
 export function ligaBookmarklet(appOrigin: string): string {
-  const code = `(()=>{const l=typeof cards_editions!=='undefined'?cards_editions:window.cards_editions;if(!Array.isArray(l)||!l.length){alert('Abra a página de uma carta na LigaPokemon.');return}const ed=new URL(location.href).searchParams.get('ed');const e=l.find(x=>x.code===ed)||(l.length===1?l[0]:null);if(!e){alert('Esta carta aparece em várias coleções. Abra a página pela coleção certa.');return}const d={set_name:String(e.name),number:String(e.num),name:String(typeof document!=='undefined'?document.title:'').split(' | ')[0],url:location.href,prices:e.price||{}};location.href=${JSON.stringify(appOrigin + '/')}+'#liga='+encodeURIComponent(JSON.stringify(d))})()`
+  const code = `(()=>{const APP=${JSON.stringify(appOrigin + '/')};${MYP_BOOKMARK}if(typeof prod_avg!=='undefined'&&prod_avg){location.href=APP+'#ligaprod='+encodeURIComponent(JSON.stringify({url:location.href,p:prod_avg.p}));return}const l=typeof cards_editions!=='undefined'?cards_editions:window.cards_editions;if(!Array.isArray(l)||!l.length){alert('Abra a página de uma carta na LigaPokemon.');return}const ed=new URL(location.href).searchParams.get('ed');const e=l.find(x=>x.code===ed)||(l.length===1?l[0]:null);if(!e){alert('Esta carta aparece em várias coleções. Abra a página pela coleção certa.');return}const d={set_name:String(e.name),number:String(e.num),name:String(typeof document!=='undefined'?document.title:'').split(' | ')[0],url:location.href,prices:e.price||{}};location.href=APP+'#liga='+encodeURIComponent(JSON.stringify(d))})()`
   return `javascript:${code}`
 }
 

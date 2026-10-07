@@ -48,8 +48,8 @@ export function LigaCaptureBanner({ capture, collectionStatus, onSave, onDone }:
   // At the bottom, above the tab bar, so it never covers the key form at the top.
   return (
     <section aria-labelledby="liga-title" className="fixed inset-x-0 bottom-20 z-40 mx-auto max-w-xl px-3">
-      <div className="rounded-2xl border border-border bg-surface p-4 shadow-2xl shadow-black/30">
-        <h2 id="liga-title" className="font-display text-lg font-bold">
+      <div className="rounded-2xl bg-surface p-4 shadow-2xl shadow-black/30">
+        <h2 id="liga-title" className="font-display text-lg font-semibold">
           Preços da Liga · {capture.set_name} #{capture.number}
         </h2>
         <ul className="mt-1 text-sm text-muted">
@@ -57,13 +57,13 @@ export function LigaCaptureBanner({ capture, collectionStatus, onSave, onDone }:
         </ul>
         <p aria-live="polite" className="mt-2 text-sm">
           {status.kind === 'saved' || status.kind === 'error' ? (
-            <span className={status.kind === 'saved' ? 'font-bold text-ok' : ''}>{status.text}</span>
+            <span className={status.kind === 'saved' ? 'font-semibold text-ok' : ''}>{status.text}</span>
           ) : (
             hint
           )}
         </p>
         <div className="mt-3 flex justify-end gap-2">
-          <button type="button" onClick={onDone} className="rounded-xl border border-border px-4 py-2 font-bold">
+          <button type="button" onClick={onDone} className="rounded-xl border border-border px-4 py-2 font-semibold">
             {status.kind === 'saved' ? 'Fechar' : 'Cancelar'}
           </button>
           {status.kind !== 'saved' && (
@@ -71,7 +71,7 @@ export function LigaCaptureBanner({ capture, collectionStatus, onSave, onDone }:
               type="button"
               onClick={save}
               disabled={collectionStatus !== 'ready' || status.kind === 'saving' || lines.length === 0}
-              className="rounded-xl bg-accent px-4 py-2 font-bold text-on-accent disabled:opacity-50"
+              className="rounded-xl bg-accent px-4 py-2 font-semibold text-on-accent disabled:opacity-50"
             >
               {status.kind === 'saving' ? 'Salvando…' : 'Salvar preços'}
             </button>

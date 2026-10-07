@@ -26,7 +26,7 @@ export function SearchBar({ onSearch }: { onSearch: (text: string) => void }) {
       />
       <button
         type="submit"
-        className="rounded-xl bg-accent px-5 py-3 font-bold text-on-accent active:scale-[0.97]"
+        className="rounded-xl bg-accent px-5 py-3 font-semibold text-on-accent active:scale-[0.97]"
       >
         Buscar
       </button>

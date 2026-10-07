@@ -9,6 +9,7 @@ function fakeApi(overrides: Partial<PricesApi> = {}): PricesApi {
     forCards: vi.fn(async (_key: string, ids: string[]) => ids.map((id) => makeQuote({ card_id: id }))),
     history: vi.fn(async () => []),
     captureLiga: vi.fn(),
+    captureMyp: vi.fn(),
     request: vi.fn(),
     pending: vi.fn(async () => []),
     ...overrides,

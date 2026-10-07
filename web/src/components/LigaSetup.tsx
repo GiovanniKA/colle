@@ -22,8 +22,8 @@ export function LigaSetup() {
   }
 
   return (
-    <details className="mt-8 rounded-2xl border border-border bg-surface p-4">
-      <summary className="cursor-pointer font-display text-lg font-bold">Preços da Liga</summary>
+    <details className="mt-8 rounded-2xl bg-surface p-4">
+      <summary className="cursor-pointer font-display text-lg font-semibold">Favorito "Salvar preço" (Liga e MYP)</summary>
       <div className="mt-2 space-y-2 text-sm text-muted">
         <p>
           A Liga não deixa robôs lerem os preços, então eles vêm pelo seu navegador: abra a página da carta na Liga e toque no
@@ -31,15 +31,20 @@ export function LigaSetup() {
           cada versão, os mesmos que aparecem na tela da Liga.
         </p>
         <p>
+          O mesmo favorito funciona na <strong className="text-text">MYP</strong>, para cartas sem preço na Liga: abra a carta no
+          app, toque em "Ver na MYP", ache a carta lá e toque no favorito. Conta só loja e vendedor certificado, em NM, inglês
+          ou português.
+        </p>
+        <p>
           <strong className="text-text">No computador:</strong> arraste este botão para a barra de favoritos:{' '}
-          <a ref={link} className="inline-block rounded-lg bg-accent px-3 py-1.5 font-bold text-on-accent" onClick={(e) => e.preventDefault()}>
+          <a ref={link} className="inline-block rounded-lg bg-accent px-3 py-1.5 font-semibold text-on-accent" onClick={(e) => e.preventDefault()}>
             Salvar preço
           </a>
         </p>
         <p>
           <strong className="text-text">No celular:</strong> crie um favorito de qualquer página, edite-o, troque o nome para
           "Salvar preço" e cole no endereço o código copiado aqui:{' '}
-          <button type="button" onClick={copy} className="rounded-lg border border-border px-3 py-1.5 font-bold text-accent">
+          <button type="button" onClick={copy} className="rounded-lg border border-border px-3 py-1.5 font-semibold text-accent">
             {copied ? 'Copiado ✓' : 'Copiar código'}
           </button>
         </p>

@@ -41,16 +41,16 @@ export function CardSearchField({ onPick }: { onPick: (card: CardResult) => void
               void submit()
             }
           }}
-          className="min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 py-2 text-base outline-none focus:border-accent"
+          className="min-w-0 flex-1 rounded-xl bg-surface px-3 py-2 text-base outline-none"
         />
-        <button type="button" onClick={submit} className="rounded-xl bg-accent px-4 py-2 font-bold text-on-accent">
+        <button type="button" onClick={submit} className="rounded-xl bg-accent px-4 py-2 font-semibold text-on-accent">
           Buscar
         </button>
       </div>
       {busy && <p className="mt-2 text-sm text-muted">Buscando…</p>}
       {results && results.length === 0 && !busy && <p className="mt-2 text-sm text-muted">Nada encontrado.</p>}
       {results && results.length > 0 && (
-        <ul className="mt-2 max-h-56 overflow-y-auto rounded-xl border border-border">
+        <ul className="mt-2 max-h-56 overflow-y-auto rounded-xl bg-surface">
           {results.map((card) => (
             <li key={card.id}>
               <button

@@ -17,29 +17,34 @@ export type Filters = {
   rarity: string | null
   variant: Variant | null
   pricedOnly: boolean
+  /** Release year of the card's set, e.g. "2025". */
+  year: string | null
 }
 
-export const NO_FILTERS: Filters = { sort: 'recent', setId: null, rarity: null, variant: null, pricedOnly: false }
+export const NO_FILTERS: Filters = { sort: 'recent', setId: null, rarity: null, variant: null, pricedOnly: false, year: null }
 
 /** What can be picked, from the cards found (only options that exist in the results). */
 export function filterOptions(cards: CardResult[]) {
   const sets = new Map<string, string>()
   const rarities = new Set<string>()
   const variants = new Set<Variant>()
+  const years = new Set<string>()
   for (const card of cards) {
     sets.set(card.set_id, card.set_name)
     if (card.rarity) rarities.add(card.rarity)
+    if (card.release_date) years.add(card.release_date.slice(0, 4))
     availableVariants(card).forEach((v) => variants.add(v))
   }
   return {
     sets: [...sets].map(([id, name]) => ({ id, name })),
     rarities: [...rarities].sort((a, b) => a.localeCompare(b, 'pt-BR')),
     variants: [...variants],
+    years: [...years].sort().reverse(),
   }
 }
 
 export function activeFilterCount(f: Filters): number {
-  return [f.setId, f.rarity, f.variant].filter(Boolean).length + (f.pricedOnly ? 1 : 0)
+  return [f.setId, f.rarity, f.variant, f.year].filter(Boolean).length + (f.pricedOnly ? 1 : 0)
 }
 
 /**
@@ -52,7 +57,8 @@ export function applyFilters(cards: CardResult[], f: Filters, priceOf: (card: Ca
       (!f.setId || c.set_id === f.setId) &&
       (!f.rarity || c.rarity === f.rarity) &&
       (!f.variant || availableVariants(c).includes(f.variant)) &&
-      (!f.pricedOnly || priceOf(c) !== null),
+      (!f.pricedOnly || priceOf(c) !== null) &&
+      (!f.year || c.release_date?.startsWith(f.year) === true),
   )
   if (f.sort === 'price_desc' || f.sort === 'price_asc') {
     const sign = f.sort === 'price_desc' ? -1 : 1

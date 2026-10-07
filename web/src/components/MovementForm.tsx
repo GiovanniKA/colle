@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 import { useDialogFocus } from '../lib/useDialogFocus'
 
+/** One field as a settings-style row: name on the left, value on the right. */
+export const FIELD_ROW = 'flex min-h-12 items-center justify-between gap-4 rounded-xl bg-surface px-4 py-2'
+
 /** Full-screen shell shared by the buy and sell forms. */
 export function FormShell({
   title,
@@ -23,11 +26,11 @@ export function FormShell({
   return (
     <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-40 overflow-y-auto bg-bg outline-none">
       <div className="mx-auto max-w-xl px-4 pt-4 pb-32">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-2xl font-bold">{title}</h2>
-          <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 font-bold text-muted">
+        <div className="mb-4 grid grid-cols-[1fr_auto_1fr] items-center">
+          <button type="button" onClick={onClose} className="-ml-2 justify-self-start rounded-lg px-2 py-2 text-[17px] text-accent">
             Cancelar
           </button>
+          <h2 className="text-[17px] font-semibold">{title}</h2>
         </div>
         <form
           onSubmit={(e) => {
@@ -40,12 +43,12 @@ export function FormShell({
           <p aria-live="polite" className="min-h-5 text-sm">
             {message}
           </p>
-          <div className="fixed inset-x-0 bottom-0 border-t border-border bg-surface p-3 pb-[env(safe-area-inset-bottom)]">
+          <div className="fixed inset-x-0 bottom-0 border-t border-border bg-bg/85 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl">
             <div className="mx-auto max-w-xl">
               <button
                 type="submit"
                 disabled={!canSave}
-                className="w-full rounded-xl bg-accent px-5 py-3 font-bold text-on-accent disabled:opacity-50"
+                className="w-full rounded-xl bg-accent px-5 py-3 font-semibold text-on-accent disabled:opacity-50"
               >
                 {saving ? 'Salvando…' : 'Salvar'}
               </button>
@@ -59,18 +62,18 @@ export function FormShell({
 
 export function DateField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <label className="block">
-      <span className="mb-1 block text-sm text-muted">Data</span>
-      <input type="date" value={value} onChange={(e) => onChange(e.target.value)} className="rounded-xl border border-border bg-surface px-3 py-3 text-base outline-none focus:border-accent" />
+    <label className={FIELD_ROW}>
+      <span>Data</span>
+      <input type="date" value={value} onChange={(e) => onChange(e.target.value)} className="bg-transparent text-right text-base text-accent outline-none" />
     </label>
   )
 }
 
 export function PlaceField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <label className="block">
-      <span className="mb-1 block text-sm text-muted">Onde (opcional)</span>
-      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Loja, feira, amigo…" className="w-full rounded-xl border border-border bg-surface px-3 py-3 text-base outline-none focus:border-accent" />
+    <label className={FIELD_ROW}>
+      <span className="shrink-0">Onde</span>
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Loja, feira, amigo (opcional)" className="min-w-0 flex-1 bg-transparent text-right text-base outline-none placeholder:text-off" />
     </label>
   )
 }

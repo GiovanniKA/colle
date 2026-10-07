@@ -116,3 +116,27 @@ async def test_fill_does_nothing_without_missing_cards():
 
 def test_number_match_with_a_different_name_is_skipped():
     assert match_images([ours("sm3.5-1", "1", "Pikachu")], [ptcg("1", "Bulbasaur")]) == {}
+
+
+def test_tcgcsv_matches_by_number_and_name_and_skips_doubts():
+    from fallback_images import match_tcgcsv
+
+    def product(name, number=None, pid=1):
+        ext = [{"name": "Number", "value": number}] if number else []
+        return {"name": name, "extendedData": ext, "imageUrl": f"https://cdn/product/{pid}_200w.jpg"}
+
+    kit = [product("Fletchling", "1/30", 1), product("Swirlix (#1)", "1/30", 2),
+           product("Metal Energy (#2)", "2/30", 3), product("Pidgeotto (#2)", "2/30", 4)]
+    cards = [ours("w-1", "1", "Swirlix"), ours("b-2", "2", "Metal Energy")]
+    assert match_tcgcsv(cards, kit) == {
+        "w-1": {"small": "https://cdn/product/2_200w.jpg", "large": "https://cdn/product/2_400w.jpg"},
+        "b-2": {"small": "https://cdn/product/3_200w.jpg", "large": "https://cdn/product/3_400w.jpg"}}
+    energy = [product("Basic Grass Energy - 001", "1", 5), product("Basic Grass Energy - 009 (30th Celebration)", "009", 6)]
+    assert match_tcgcsv([ours("e-1", "001", "Grass Energy")], energy)["e-1"]["small"].endswith("5_200w.jpg")
+    alt = [product("Jolteon EX - 28a/83", "028a/083", 7)]
+    assert "a-28a" in match_tcgcsv([ours("a-28a", "28a", "Jolteon-EX")], alt)
+    mew = [product("Ancient Mew", "1", 8), product("Ancient Mew (Japanese Exclusive Print)", "1", 9)]
+    assert match_tcgcsv([ours("m-1", "001", "Ancient Mew")], mew)["m-1"]["small"].endswith("8_200w.jpg")
+    no_numbers = [product("Bulbasaur", None, 10), product("Bulbasaur (Blue Border)", None, 11), product("Potion (Bulbasaur)", None, 12)]
+    assert match_tcgcsv([ours("f-1", "1", "Bulbasaur"), ours("f-33", "33", "Potion")], no_numbers) == {
+        "f-1": {"small": "https://cdn/product/10_200w.jpg", "large": "https://cdn/product/10_400w.jpg"}}

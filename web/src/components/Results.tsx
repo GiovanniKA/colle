@@ -38,7 +38,7 @@ export function Results({ state, viewMode, onViewModeChange, onRetry, onSelect, 
       return (
         <Message>
           Não deu para buscar
-          <button type="button" onClick={onRetry} className="mt-3 block rounded-xl border border-border px-4 py-2 font-bold text-accent">
+          <button type="button" onClick={onRetry} className="mt-3 block rounded-xl border border-border px-4 py-2 font-semibold text-accent">
             Tentar de novo
           </button>
         </Message>
@@ -53,6 +53,7 @@ export function Results({ state, viewMode, onViewModeChange, onRetry, onSelect, 
     <div>
       <div className="mb-2 flex items-center justify-between">
         <p className="text-muted">
+          {state.label && <span className="block font-semibold text-text">{state.label}</span>}
           {shown === state.total ? cardCount(state.total) : `${cardCount(shown)} de ${state.total.toLocaleString('pt-BR')}`}
         </p>
         <ViewToggle mode={viewMode} onChange={onViewModeChange} />
@@ -67,7 +68,7 @@ export function Results({ state, viewMode, onViewModeChange, onRetry, onSelect, 
       {groups.map((group) => (
         <section key={group.setId} className="mb-8">
           <h2 className="mb-3 flex items-baseline gap-2 border-b border-border pb-1.5">
-            <span className="font-display text-xl font-bold leading-tight">{group.setName}</span>
+            <span className="font-display text-xl font-semibold leading-tight">{group.setName}</span>
             {group.setId !== 'by-price' && <span className="text-sm text-muted">· {cardCount(group.cards.length)}</span>}
           </h2>
           {viewMode === 'grid' ? (
@@ -130,7 +131,7 @@ function FilterBar({ cards, filters, onChange }: { cards: CardResult[]; filters:
   const options = filterOptions(cards)
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch })
   const active = activeFilterCount(filters)
-  const on = (value: unknown) => (value ? ' border-accent text-accent font-bold' : '')
+  const on = (value: unknown) => (value ? ' border-accent text-accent font-semibold' : '')
   return (
     <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Ordenar e filtrar">
       <select aria-label="Ordenar" value={filters.sort} onChange={(e) => set({ sort: e.target.value as SortKey })} className={selectClass + on(filters.sort !== 'recent')} style={chevron}>
@@ -140,6 +141,16 @@ function FilterBar({ cards, filters, onChange }: { cards: CardResult[]; filters:
           </option>
         ))}
       </select>
+      {options.years.length > 1 && (
+        <select aria-label="Lançamento" value={filters.year ?? ''} onChange={(e) => set({ year: e.target.value || null })} className={selectClass + on(filters.year)} style={chevron}>
+          <option value="">Qualquer ano</option>
+          {options.years.map((y) => (
+            <option key={y} value={y}>
+              Lançadas em {y}
+            </option>
+          ))}
+        </select>
+      )}
       {options.sets.length > 1 && (
         <select aria-label="Coleção" value={filters.setId ?? ''} onChange={(e) => set({ setId: e.target.value || null })} className={selectClass + on(filters.setId)} style={chevron}>
           <option value="">Todas as coleções</option>
@@ -174,7 +185,7 @@ function FilterBar({ cards, filters, onChange }: { cards: CardResult[]; filters:
         Com preço
       </button>
       {active > 0 && (
-        <button type="button" onClick={() => onChange({ ...NO_FILTERS, sort: filters.sort })} className="shrink-0 px-2 py-1.5 text-sm font-bold text-accent underline">
+        <button type="button" onClick={() => onChange({ ...NO_FILTERS, sort: filters.sort })} className="shrink-0 px-2 py-1.5 text-sm font-semibold text-accent underline">
           Limpar
         </button>
       )}

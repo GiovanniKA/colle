@@ -22,6 +22,7 @@ function fakePrices(overrides: Partial<PricesApi> = {}): PricesApi {
     forCards: vi.fn(async () => [makeQuote()]),
     history: vi.fn(async () => []),
     captureLiga: vi.fn(async () => ({ card_id: 'sv03.5-199', name: 'Charizard ex', saved: 3, skipped: [] })),
+    captureMyp: vi.fn(),
     request: vi.fn(async () => {}),
     pending: vi.fn(async () => ['base1-4']),
     ...overrides,

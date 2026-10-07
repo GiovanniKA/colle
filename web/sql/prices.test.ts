@@ -27,22 +27,18 @@ describe('prices SQL (migration 0005)', () => {
     key = (await db.query<{ key: string }>('select new_access_key() as key')).rows[0].key
   })
 
-  it('saves min/avg/max of the versions the card has, skipping the others', async () => {
+  it('saves only the lowest price of the versions the card has, skipping the others', async () => {
     const result = await rpc<{ card_id: string; saved: number }>(db, 'price_capture_liga', [key, charizardPage])
     // Charizard ex 199 only exists in Foil: the unmarked "0" listing and the unknown "47" are skipped.
-    expect(result).toEqual({ card_id: 'sv03.5-199', name: 'Charizard ex', saved: 3, skipped: ['0', '47'] })
+    expect(result).toEqual({ card_id: 'sv03.5-199', name: 'Charizard ex', saved: 1, skipped: ['0', '47'] })
     const { rows } = await db.query<Quote>("select variant, kind, price_cents from price_quotes where variant = 'holo' order by kind")
-    expect(rows).toEqual([
-      { variant: 'holo', kind: 'avg', price_cents: 327531 },
-      { variant: 'holo', kind: 'max', price_cents: 625000 },
-      { variant: 'holo', kind: 'min', price_cents: 135000 },
-    ])
+    expect(rows).toEqual([{ variant: 'holo', kind: 'min', price_cents: 135000 }]) // the average and highest are never kept
   })
 
   it('saves Normal and Reverse of a common card, ignoring zero prices', async () => {
     const page = { ...charizardPage, number: '001', prices: { '0': { p: '2.40', m: '5.15', g: '19.99' }, '2': { p: '9', m: '9', g: '9' }, '3': { p: '0.00', m: '22.79', g: '39.99' } } }
     const result = await rpc<{ saved: number; skipped: string[] }>(db, 'price_capture_liga', [key, page])
-    expect(result.saved).toBe(5)
+    expect(result.saved).toBe(1) // Normal's lowest; Reverse's lowest is zero
     expect(result.skipped).toEqual(['2'])
   })
 
@@ -78,7 +74,7 @@ describe('prices SQL (migration 0005)', () => {
     const latest = await rpc<Quote[]>(db, 'prices_latest', [key])
     const holoMin = latest.find((q) => q.variant === 'holo' && q.kind === 'min')
     expect(holoMin?.price_cents).toBe(140000)
-    expect(latest.filter((q) => q.variant === 'holo')).toHaveLength(3)
+    expect(latest.filter((q) => q.variant === 'holo')).toHaveLength(1)
     expect(latest.filter((q) => q.variant === 'normal')).toHaveLength(0)
   })
 

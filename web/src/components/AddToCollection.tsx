@@ -34,8 +34,8 @@ export function AddToCollection({ card, owned, status: collectionStatus, onAdd, 
   }
 
   return (
-    <section className="mt-6 rounded-2xl border border-border bg-surface p-4" aria-labelledby="add-title">
-      <h3 id="add-title" className="font-display text-lg font-bold">
+    <section className="mt-6 rounded-2xl bg-surface p-4" aria-labelledby="add-title">
+      <h3 id="add-title" className="font-display text-lg font-semibold">
         Minha coleção
       </h3>
       <OwnedList owned={owned} />
@@ -43,7 +43,7 @@ export function AddToCollection({ card, owned, status: collectionStatus, onAdd, 
       {collectionStatus === 'locked' ? (
         <p className="mt-2 text-muted">
           Para adicionar cartas, entre com sua chave na aba{' '}
-          <button type="button" onClick={onGoToCollection} className="-my-2 py-2 font-bold text-accent underline">
+          <button type="button" onClick={onGoToCollection} className="-my-2 py-2 font-semibold text-accent underline">
             Coleção
           </button>
           .
@@ -82,13 +82,13 @@ export function AddToCollection({ card, owned, status: collectionStatus, onAdd, 
             <button
               type="submit"
               disabled={status === 'saving'}
-              className="rounded-xl bg-accent px-5 py-3 font-bold text-on-accent active:scale-[0.97] disabled:opacity-60"
+              className="rounded-xl bg-accent px-5 py-3 font-semibold text-on-accent active:scale-[0.97] disabled:opacity-60"
             >
               {status === 'saving' ? 'Adicionando…' : 'Adicionar'}
             </button>
           </div>
           <p role="status" className="min-h-6 text-sm">
-            {status === 'saved' && <span className="font-bold text-ok">Adicionada à coleção ✓</span>}
+            {status === 'saved' && <span className="font-semibold text-ok">Adicionada à coleção ✓</span>}
             {status === 'error' && <span className="text-muted">Não deu para adicionar. Tente de novo.</span>}
           </p>
         </form>
@@ -103,7 +103,7 @@ function OwnedList({ owned }: { owned: CollectionItem[] }) {
     <ul className="mt-1 text-sm">
       {owned.map((item) => (
         <li key={item.id}>
-          <span className="font-bold">{item.quantity}×</span> {variantLabel(item.variant)} · {item.condition}
+          <span className="font-semibold">{item.quantity}×</span> {variantLabel(item.variant)} · {item.condition}
         </li>
       ))}
     </ul>
@@ -137,7 +137,7 @@ function ChipGroup<T extends string>({ legend, name, options, value, onChange, h
               onChange={() => onChange(option.value)}
               className="peer sr-only"
             />
-            <span className="block rounded-lg border border-border px-3 py-2 font-bold peer-checked:border-accent peer-checked:bg-accent peer-checked:text-on-accent peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+            <span className="block rounded-lg border border-border px-3 py-2 font-semibold peer-checked:border-accent peer-checked:bg-accent peer-checked:text-on-accent peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
               {option.label}
             </span>
           </label>
@@ -148,7 +148,7 @@ function ChipGroup<T extends string>({ legend, name, options, value, onChange, h
 }
 
 export function Stepper({ value, onChange, min = 1, label = 'Quantidade' }: { value: number; onChange: (n: number) => void; min?: number; label?: string }) {
-  const button = 'h-10 w-10 rounded-lg border border-border text-xl font-bold disabled:opacity-40'
+  const button = 'h-10 w-10 rounded-lg border border-border text-xl font-semibold disabled:opacity-40'
   return (
     <div>
       <p className="mb-1.5 text-sm text-muted">{label}</p>
@@ -156,7 +156,7 @@ export function Stepper({ value, onChange, min = 1, label = 'Quantidade' }: { va
         <button type="button" className={button} onClick={() => onChange(value - 1)} disabled={value <= min} aria-label="Diminuir">
           −
         </button>
-        <span className="w-8 text-center text-lg font-bold" aria-live="polite">
+        <span className="w-8 text-center text-lg font-semibold" aria-live="polite">
           {value}
         </span>
         <button type="button" className={button} onClick={() => onChange(value + 1)} aria-label="Aumentar">

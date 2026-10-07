@@ -28,3 +28,15 @@ export async function searchCards(q: ParsedQuery, client: SearchClient = supabas
   const rows = (data ?? []) as CardResult[]
   return { cards: rows.slice(0, RESULT_LIMIT), tooMany: rows.length > RESULT_LIMIT }
 }
+
+/** Cards of the newest set already released: what the search shows before anything is typed. */
+export async function latestSetCards(client: Pick<typeof supabase, 'from'> = supabase): Promise<{ setName: string; cards: CardResult[] }> {
+  const today = new Date().toISOString().slice(0, 10)
+  const { data: sets, error } = await client.from('sets').select('id,name').lte('release_date', today).order('release_date', { ascending: false }).limit(1)
+  if (error) throw new Error(error.message)
+  const set = sets?.[0]
+  if (!set) return { setName: '', cards: [] }
+  const { data, error: cardsError } = await client.from('card_search').select('*').eq('set_id', set.id).order('number_sort', { ascending: true, nullsFirst: false }).limit(RESULT_LIMIT)
+  if (cardsError) throw new Error(cardsError.message)
+  return { setName: set.name, cards: (data ?? []) as CardResult[] }
+}

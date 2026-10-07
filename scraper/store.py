@@ -106,10 +106,14 @@ class SupabaseStore:
 
     def latest_converted(self) -> dict[tuple[str, str], dict]:
         """(card, variant) -> latest converted quote (original_amount, collected_at)."""
+        from postgrest.exceptions import APIError
+
         try:
             rows = self._db.rpc("converted_latest", {}).execute().data or []
-        except Exception:  # before migration 0008: everything counts as new
-            return {}
+        except APIError as error:  # before migration 0008: everything counts as new
+            if error.code in ("PGRST202", "42883"):
+                return {}
+            raise  # anything else (time limit, network) would save the whole catalog again
         return {(r["card_id"], r["variant"]): r for r in rows}
 
     def insert_quotes(self, rows: list[dict]) -> None:

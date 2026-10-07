@@ -7,18 +7,15 @@ import { VersionChips } from './VersionChips'
 export function CardFacts({ card, titleId, variant }: { card: CardResult; titleId: string; variant?: Variant }) {
   return (
     <div className="min-w-0">
-      <h2 id={titleId} className="font-display text-2xl font-bold leading-tight">
+      <p className="text-sm text-muted">{card.set_name}</p>
+      <h2 id={titleId} className="font-display text-[28px] leading-tight font-bold tracking-tight">
         {card.name}
       </h2>
-      <p className="mt-1 text-muted">
-        {card.set_name}
-        <span className="mx-1.5" aria-hidden="true">
-          ·
-        </span>
+      <p className="mt-0.5 text-muted">
         {formatNumber(card)}
+        {card.rarity && `, ${card.rarity}`}
       </p>
-      {card.rarity && <p className="text-muted">{card.rarity}</p>}
-      <div className="mt-4">
+      <div className="mt-3">
         <VersionChips card={card} selected={variant} />
       </div>
     </div>

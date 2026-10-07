@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { groupBySet, type SetGroup } from './groupBySet'
 import { parseQuery, type ParsedQuery } from './parseQuery'
-import { searchCards, type SearchResult } from './searchCards'
+import { latestSetCards, searchCards, type SearchResult } from './searchCards'
 
 export type SearchState =
   | { status: 'idle' }
@@ -9,9 +9,9 @@ export type SearchState =
   | { status: 'loading' }
   | { status: 'empty'; text: string }
   | { status: 'error' }
-  | { status: 'results'; groups: SetGroup[]; total: number; tooMany: boolean }
+  | { status: 'results'; groups: SetGroup[]; total: number; tooMany: boolean; label?: string }
 
-export function useSearch(search: (q: ParsedQuery) => Promise<SearchResult> = searchCards) {
+export function useSearch(search: (q: ParsedQuery) => Promise<SearchResult> = searchCards, latest = latestSetCards) {
   const [state, setState] = useState<SearchState>({ status: 'idle' })
   const latestRequest = useRef(0)
   const lastInput = useRef('')
@@ -43,7 +43,19 @@ export function useSearch(search: (q: ParsedQuery) => Promise<SearchResult> = se
     [search],
   )
 
+  /** The newest set, shown before anything is typed (a search typed meanwhile wins). */
+  const browseLatest = useCallback(() => {
+    const request = ++latestRequest.current
+    latest().then(
+      ({ setName, cards }) => {
+        if (request === latestRequest.current && cards.length)
+          setState({ status: 'results', groups: groupBySet(cards), total: cards.length, tooMany: false, label: `Coleção mais recente: ${setName}` })
+      },
+      () => {}, // nice to have: the empty search box still works
+    )
+  }, [latest])
+
   const retry = useCallback(() => run(lastInput.current), [run])
 
-  return { state, run, retry }
+  return { state, run, retry, browseLatest }
 }

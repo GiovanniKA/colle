@@ -6,24 +6,17 @@ export function VersionChips({ card, selected }: { card: CardResult; selected?: 
   const variants = availableVariants(card)
   if (variants.length === 0) return null
   return (
-    <div>
-      <p className="mb-1.5 text-sm text-muted">{variants.length === 1 ? 'Versão' : 'Versões'}</p>
-      <ul className="flex flex-wrap gap-1.5">
-        {variants.map((variant) => (
-          <li
-            key={variant}
-            aria-current={variant === selected ? 'true' : undefined}
-            className={
-              variant === selected
-                ? 'rounded-lg bg-accent px-2.5 py-1 text-sm font-bold text-on-accent'
-                : 'rounded-lg border border-border px-2.5 py-1 text-sm'
-            }
-          >
-            {variantLabel(variant)}
-            {variant === selected && <span className="sr-only"> (esta)</span>}
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul className="flex flex-wrap gap-1.5" aria-label={variants.length === 1 ? 'Versão' : 'Versões'}>
+      {variants.map((variant) => (
+        <li
+          key={variant}
+          aria-current={variant === selected ? 'true' : undefined}
+          className={`rounded-full px-3 py-1 text-sm ${variant === selected ? 'bg-accent font-semibold text-on-accent' : 'bg-placeholder text-text'}`}
+        >
+          {variantLabel(variant)}
+          {variant === selected && <span className="sr-only"> (esta)</span>}
+        </li>
+      ))}
+    </ul>
   )
 }

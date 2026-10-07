@@ -4,7 +4,7 @@ import { makeCard } from './testCards'
 
 const a = makeCard({ id: 'a', name: 'A', set_id: 's1', set_name: 'Set 1', rarity: 'Rare', number_sort: 2, local_id: '2', has_holo: true })
 const b = makeCard({ id: 'b', name: 'B', set_id: 's1', set_name: 'Set 1', rarity: 'Common', number_sort: 1, local_id: '1', has_holo: false, has_normal: true })
-const c = makeCard({ id: 'c', name: 'C', set_id: 's2', set_name: 'Set 2', rarity: 'Rare', number_sort: 5, local_id: '5', has_holo: false, has_reverse: true })
+const c = makeCard({ id: 'c', name: 'C', set_id: 's2', set_name: 'Set 2', rarity: 'Rare', number_sort: 5, local_id: '5', has_holo: false, has_reverse: true, release_date: '2025-05-30' })
 const prices: Record<string, number | null> = { a: 500, b: null, c: 900 }
 const priceOf = (card: { id: string }) => prices[card.id]
 
@@ -14,6 +14,7 @@ describe('search filters', () => {
       sets: [{ id: 's1', name: 'Set 1' }, { id: 's2', name: 'Set 2' }],
       rarities: ['Common', 'Rare'],
       variants: ['holo', 'normal', 'reverse'],
+      years: ['2025', '2023'],
     })
   })
 
@@ -21,6 +22,7 @@ describe('search filters', () => {
     expect(applyFilters([a, b, c], NO_FILTERS, priceOf).map((g) => g.cards.map((x) => x.id))).toEqual([['a', 'b'], ['c']])
     expect(applyFilters([a, b, c], { ...NO_FILTERS, rarity: 'Rare' }, priceOf).flatMap((g) => g.cards.map((x) => x.id))).toEqual(['a', 'c'])
     expect(applyFilters([a, b, c], { ...NO_FILTERS, variant: 'reverse' }, priceOf).flatMap((g) => g.cards.map((x) => x.id))).toEqual(['c'])
+    expect(applyFilters([a, b, c], { ...NO_FILTERS, year: '2025' }, priceOf).flatMap((g) => g.cards.map((x) => x.id))).toEqual(['c'])
     expect(applyFilters([a, b, c], { ...NO_FILTERS, setId: 's1', pricedOnly: true }, priceOf).flatMap((g) => g.cards.map((x) => x.id))).toEqual(['a'])
   })
 

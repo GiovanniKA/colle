@@ -12,6 +12,8 @@ export type PricesApi = {
   /** Every Liga lowest / converted price of a card, oldest first. */
   history: (key: string, cardId: string) => Promise<HistoryPoint[]>
   captureLiga: (key: string, capture: LigaCapture) => Promise<CaptureResult>
+  /** Lowest MYP store price per version (cents), from the favorite on a MYP card page. */
+  captureMyp: (key: string, cardId: string, url: string, prices: Record<string, number>) => Promise<CaptureResult>
   /** Asks the Mac collector to fetch this card on the Liga. */
   request: (key: string, cardId: string) => Promise<void>
   /** Cards asked for and not fetched yet. */
@@ -31,6 +33,7 @@ export function pricesApi(client: RpcClient = supabase): PricesApi {
     forCards: (key, cardIds) => call('prices_for_cards', { p_key: key, p_card_ids: cardIds }),
     history: (key, cardId) => call('price_history', { p_key: key, p_card_id: cardId }),
     captureLiga: (key, capture) => call('price_capture_liga', { p_key: key, p_payload: capture }),
+    captureMyp: (key, cardId, url, prices) => call('price_capture_myp', { p_key: key, p_card_id: cardId, p_url: url, p_prices: prices }),
     request: (key, cardId) => call('price_request', { p_key: key, p_card_id: cardId }),
     pending: (key) => call('price_requests_pending', { p_key: key }),
   }

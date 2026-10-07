@@ -144,3 +144,41 @@ async def test_failed_set_is_reported():
     summary = await collect(Broken(), FakeStore([CARD]), 5.0, date(2026, 10, 5))
     assert summary.failed_sets == ["sv03.5"]
     assert summary.cards_without_price == ["sv03.5-199"]
+
+
+async def test_whole_catalog_still_lists_cards_without_price():
+    no_price = {**PTCG, "tcgplayer": {}}
+
+    class NoPrice(FakePtcg):
+        async def get_set_cards(self, set_id, fields):
+            return [no_price]
+
+    summary = await collect(NoPrice(), FakeStore([CARD]), 5.0, date(2026, 10, 5), everything=True)
+    assert summary.cards_without_price == ["sv03.5-199"]
+
+
+def test_after_liga_runs_the_converted_prices_outside_the_running_loop(monkeypatch):
+    import asyncio
+
+    import collect_liga
+    import converted_prices
+
+    class Summary:
+        saved = 3
+
+    async def fake_go():
+        return Summary()
+
+    monkeypatch.setattr(converted_prices, "run", lambda everything=False: asyncio.run(fake_go()))
+
+    class Db:
+        def rpc(self, *args):
+            return self
+
+        def execute(self):
+            return None
+
+    async def inside_a_loop():  # like the Liga's Playwright
+        return collect_liga.after_liga(Db())
+
+    assert "3 valores novos" in asyncio.run(inside_a_loop())

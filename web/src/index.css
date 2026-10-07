@@ -1,140 +1,53 @@
 @import 'tailwindcss';
 
-/* Paletas inspiradas em apps de investimento (o dono escolhe uma em Coleção > Aparência).
-   data-palette: ouro | verde | extrato. data-theme: light | dark (sem ele, segue o aparelho). */
+/* Ouro, no jeito do iPhone: preto puro, cinzas do iOS e um dourado sóbrio só para o que se toca.
+   data-theme: light | dark (sem ele, segue o aparelho). */
 :root {
-  --bg: #f6f5f1;
+  color-scheme: light;
+  --bg: #f2f2f7;
   --surface: #ffffff;
-  --text: #15181d;
-  --muted: #5c6169;
-  --border: #e2dfd6;
-  --accent: #9a6f0a;
+  --text: #000000;
+  --muted: #6c6c70;
+  --border: #d1d1d6;
+  --accent: #9c7414;
   --on-accent: #ffffff;
-  --ok: #0d7a4a;
-  --ok-bg: #dcf1e6;
-  --loss: #c23b3b;
-  --off: #6b6f76;
-  --placeholder: #ecebe5;
+  --ok: #248a3d;
+  --ok-bg: #e3f4e7;
+  --loss: #d70015;
+  --off: #8e8e93;
+  --placeholder: #e5e5ea;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f1318;
-    --surface: #171c23;
-    --text: #f2f0ea;
-    --muted: #9aa1ac;
-    --border: #262d37;
-    --accent: #e9b949;
-    --on-accent: #1a1408;
-    --ok: #3fcf8e;
-    --ok-bg: #11301f;
-    --loss: #f27272;
-    --off: #7d848f;
-    --placeholder: #20262f;
+    color-scheme: dark;
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --text: #ffffff;
+    --muted: #8e8e93;
+    --border: #38383a;
+    --accent: #d9ae4e;
+    --on-accent: #1a1203;
+    --ok: #30d158;
+    --ok-bg: #0f2a17;
+    --loss: #ff453a;
+    --off: #636366;
+    --placeholder: #2c2c2e;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0f1318;
-  --surface: #171c23;
-  --text: #f2f0ea;
-  --muted: #9aa1ac;
-  --border: #262d37;
-  --accent: #e9b949;
-  --on-accent: #1a1408;
-  --ok: #3fcf8e;
-  --ok-bg: #11301f;
-  --loss: #f27272;
-  --off: #7d848f;
-  --placeholder: #20262f;
-}
-
-:root[data-palette="verde"] {
-  --bg: #f5f7f5;
-  --surface: #ffffff;
-  --text: #0f1612;
-  --muted: #56615a;
-  --border: #dde3de;
-  --accent: #0b7a43;
-  --on-accent: #ffffff;
-  --ok: #0b7a43;
-  --ok-bg: #dcf1e4;
-  --loss: #cf352c;
-  --off: #6a746d;
-  --placeholder: #e8ece9;
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-palette="verde"]:not([data-theme="light"]) {
-    --bg: #0d1210;
-    --surface: #151c18;
-    --text: #ecf3ee;
-    --muted: #92a097;
-    --border: #24302a;
-    --accent: #34d17a;
-    --on-accent: #06150d;
-    --ok: #34d17a;
-    --ok-bg: #10301e;
-    --loss: #ff6b61;
-    --off: #76837b;
-    --placeholder: #1d2621;
-  }
-}
-:root[data-palette="verde"][data-theme="dark"] {
-  --bg: #0d1210;
-  --surface: #151c18;
-  --text: #ecf3ee;
-  --muted: #92a097;
-  --border: #24302a;
-  --accent: #34d17a;
-  --on-accent: #06150d;
-  --ok: #34d17a;
-  --ok-bg: #10301e;
-  --loss: #ff6b61;
-  --off: #76837b;
-  --placeholder: #1d2621;
-}
-
-:root[data-palette="extrato"] {
-  --bg: #f2f4f7;
-  --surface: #ffffff;
-  --text: #121a26;
-  --muted: #566173;
-  --border: #d8dde5;
-  --accent: #17396b;
-  --on-accent: #ffffff;
-  --ok: #0f7b5f;
-  --ok-bg: #dcefe9;
-  --loss: #b83a3a;
-  --off: #6a7384;
-  --placeholder: #e5e9ef;
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-palette="extrato"]:not([data-theme="light"]) {
-    --bg: #0e1420;
-    --surface: #161e2d;
-    --text: #e9eef6;
-    --muted: #9aa6ba;
-    --border: #26314a;
-    --accent: #86aee0;
-    --on-accent: #0b1220;
-    --ok: #4cc9a0;
-    --ok-bg: #11302a;
-    --loss: #f07a7a;
-    --off: #7e899c;
-    --placeholder: #1e2738;
-  }
-}
-:root[data-palette="extrato"][data-theme="dark"] {
-  --bg: #0e1420;
-  --surface: #161e2d;
-  --text: #e9eef6;
-  --muted: #9aa6ba;
-  --border: #26314a;
-  --accent: #86aee0;
-  --on-accent: #0b1220;
-  --ok: #4cc9a0;
-  --ok-bg: #11302a;
-  --loss: #f07a7a;
-  --off: #7e899c;
-  --placeholder: #1e2738;
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --text: #ffffff;
+  --muted: #8e8e93;
+  --border: #38383a;
+  --accent: #d9ae4e;
+  --on-accent: #1a1203;
+  --ok: #30d158;
+  --ok-bg: #0f2a17;
+  --loss: #ff453a;
+  --off: #636366;
+  --placeholder: #2c2c2e;
 }
 
 @theme {
@@ -150,8 +63,8 @@
   --color-loss: var(--loss);
   --color-off: var(--off);
   --color-placeholder: var(--placeholder);
-  --font-display: 'Manrope', system-ui, sans-serif;
-  --font-sans: 'Manrope', system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
 }
 
 body {
@@ -159,6 +72,8 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 

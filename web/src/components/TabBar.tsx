@@ -7,9 +7,9 @@ export function TabBar({ tab, onChange, collectionCount }: { tab: Tab; onChange:
       type="button"
       onClick={() => onChange(value)}
       aria-current={tab === value ? 'page' : undefined}
-      className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-bold ${tab === value ? 'text-accent' : 'text-muted'}`}
+      className={`flex flex-1 flex-col items-center gap-0.5 pt-2 pb-1 text-[10px] font-medium ${tab === value ? 'text-accent' : 'text-off'}`}
     >
-      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
         <path d={path} />
       </svg>
       <span>
@@ -24,7 +24,7 @@ export function TabBar({ tab, onChange, collectionCount }: { tab: Tab; onChange:
     </button>
   )
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]" aria-label="Seções">
+    <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-bg/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl" aria-label="Seções">
       <div className="mx-auto flex max-w-5xl">
         {item('search', 'Buscar', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4')}
         {item('collection', 'Coleção', 'M4 6h16v13H4zM4 6l2-3h12l2 3M9 11h6', collectionCount)}

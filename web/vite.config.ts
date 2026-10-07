@@ -10,5 +10,6 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
+    hookTimeout: 60_000, // the SQL tests build a migrated Postgres per file; many at once is slow
   },
 })

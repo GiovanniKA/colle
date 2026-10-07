@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { FIELD_ROW } from './MovementForm'
 
 /** Reais field that reports cents. The owner types like "1.234,56"; the app keeps cents. */
 export function MoneyInput({
@@ -15,10 +16,10 @@ export function MoneyInput({
   const id = useId()
   const [text, setText] = useState(valueCents ? centsToText(valueCents) : '')
   return (
-    <label className="block">
-      <span className="mb-1 block text-sm text-muted">{label}</span>
-      <div className="flex items-center rounded-xl border border-border bg-surface focus-within:border-accent">
-        <span className="pl-3 text-muted">R$</span>
+    <label className={FIELD_ROW}>
+      <span className="shrink-0">{label}</span>
+      <div className="flex min-w-0 items-center">
+        <span className="text-muted">R$</span>
         <input
           id={id}
           inputMode="decimal"
@@ -30,7 +31,7 @@ export function MoneyInput({
             setText(e.target.value)
             onChange(textToCents(e.target.value))
           }}
-          className="w-full bg-transparent px-2 py-3 text-base text-text outline-none"
+          className="w-28 bg-transparent py-1 pl-1.5 text-right text-base font-semibold text-text outline-none placeholder:font-normal placeholder:text-off"
         />
       </div>
     </label>

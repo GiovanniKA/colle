@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest'
+import { makeCard } from '../search/testCards'
+import { mypPrices, readMypCapture } from './myp'
+
+describe('mypPrices', () => {
+  it('takes the lowest offer per version the card has', () => {
+    const card = makeCard({ has_normal: true, has_holo: false, has_reverse: true })
+    const offers = [
+      { p: 'R$ 12,00', v: '' },
+      { p: 'R$ 9,50', v: '' },
+      { p: 'R$ 30,00', v: 'Reverse Foil' },
+      { p: 'R$ 1.200,00', v: 'Altered Art' }, // not a version we know: left out
+      { p: 'R$ 5,00', v: 'Foil' }, // the card has no Foil
+    ]
+    expect(mypPrices(offers, card)).toEqual({ normal: 950, reverse: 3000 })
+  })
+
+  it('counts every offer for a card with only one version', () => {
+    const card = makeCard({ has_normal: false, has_holo: true, has_reverse: false })
+    expect(mypPrices([{ p: 'R$ 2.500,00', v: 'Full-Art' }, { p: 'R$ 2.400,00', v: '' }], card)).toEqual({ holo: 240000 })
+  })
+})
+
+describe('readMypCapture', () => {
+  it('reads the favorite data from the address', () => {
+    const data = { url: 'https://mypcards.com/pokemon/produto/1/x', offers: [{ p: 'R$ 1,00', v: '' }] }
+    expect(readMypCapture('#myp=' + encodeURIComponent(JSON.stringify(data)))).toEqual(data)
+    expect(readMypCapture('#liga=x')).toBeNull()
+  })
+})
+
+describe('"Salvar preço" favorite on a MYP page', () => {
+  it('keeps only store offers and opens the app with them', async () => {
+    const { ligaBookmarklet } = await import('./liga')
+    const code = ligaBookmarklet('https://app.test').slice('javascript:'.length)
+    const row = (tipo: string, preco: string) => ({
+      getAttribute: () => JSON.stringify({ preco, versao: '', vendedor: { tipo }, qualidade: { sigla: 'NM' }, idioma: { nome: 'Português' } }),
+    })
+    const location = { host: 'mypcards.com', href: 'https://mypcards.com/pokemon/produto/1/x' }
+    const document = { querySelectorAll: () => [row('Lojista', 'R$ 10,00'), row('', 'R$ 1,00')] }
+    new Function('location', 'document', 'alert', code)(location, document, () => {})
+    expect(readMypCapture(new URL(location.href).hash)?.offers).toEqual([{ p: 'R$ 10,00', v: '' }])
+  })
+})

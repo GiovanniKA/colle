@@ -106,6 +106,46 @@ def _same_first_word(a: str, b: str) -> bool:
     return bool(words_a) and bool(words_b) and words_a[0] == words_b[0]
 
 
+# Sets pokemontcg.io doesn't have (or not these cards), on TCGplayer's catalog via tcgcsv.com.
+TCGCSV_GROUPS = {"mfb": 23330, "tk-xy-b": 1533, "tk-xy-w": 1533, "sve": 24382, "mee": 24461, "xya": 1938, "miscp": 2374}
+
+
+def _tcg_name(name: str) -> str:
+    """'Basic Grass Energy - 001' -> 'grass energy'; 'Jolteon EX - 28a/83' -> 'jolteon ex'."""
+    name = re.sub(r"^basic\s+", "", re.sub(r"\s+-\s+.*$", "", name), flags=re.I)
+    return normalize_name(name.replace("-", " "))
+
+
+def match_tcgcsv(cards: list[dict], products: list[dict]) -> dict[str, dict]:
+    """Our card id -> {'small', 'large'}: same number and first word (exact name breaks ties), or,
+    for products without a number, the exact name. Any doubt leaves the card without a picture."""
+    def number(p):
+        n = next((e["value"] for e in p.get("extendedData", []) if e["name"] == "Number"), None)
+        return number_match_key(n.split("/")[0]) if n else None
+
+    images = {}
+    for card in cards:
+        name, key = _tcg_name(card["name"]), number_match_key(card["local_id"])
+        found = [p for p in products if number(p) == key and _tcg_name(p["name"]).split()[:1] == name.split()[:1]]
+        if len(found) > 1:
+            found = [p for p in found if _tcg_name(p["name"]) == name]
+        if not found:
+            found = [p for p in products if number(p) is None and _tcg_name(p["name"]) == name]
+        if len(found) == 1 and found[0].get("imageUrl"):
+            small = found[0]["imageUrl"]
+            images[card["id"]] = {"small": small, "large": small.replace("_200w", "_400w")}
+    return images
+
+
+def tcgcsv_products(group_id: int) -> list[dict]:
+    import httpx
+
+    response = httpx.get(f"https://tcgcsv.com/tcgplayer/3/{group_id}/products", timeout=60,
+                         headers={"User-Agent": "minhas-cartinhas/1.0 (uso pessoal)"})  # no agent: 401
+    response.raise_for_status()
+    return response.json()["results"]
+
+
 @dataclass
 class FallbackSummary:
     found: int = 0
@@ -128,17 +168,19 @@ async def fill(client, store) -> FallbackSummary:
     set_names = store.set_names()
     for set_id, cards in sorted(by_set.items()):
         ptcg_id = ptcg_set_for(set_id, set_names.get(set_id, ""), ptcg_sets)
-        if ptcg_id is None:
-            summary.sets_not_on_ptcg.append(set_id)
-            summary.not_found += len(cards)
-            continue
+        images = {}
         try:
-            ptcg_cards = await client.get_set_cards(ptcg_id)
+            if ptcg_id:
+                images = match_images(cards, await client.get_set_cards(ptcg_id), by_name=set_id in MATCH_BY_NAME)
+            left = [c for c in cards if c["id"] not in images]
+            if left and set_id in TCGCSV_GROUPS:
+                images |= match_tcgcsv(left, tcgcsv_products(TCGCSV_GROUPS[set_id]))
         except Exception:
             summary.failed_sets.append(set_id)
             summary.not_found += len(cards)
             continue
-        images = match_images(cards, ptcg_cards, by_name=set_id in MATCH_BY_NAME)
+        if ptcg_id is None and set_id not in TCGCSV_GROUPS:
+            summary.sets_not_on_ptcg.append(set_id)
         rows = [
             {**card, "fallback_image_small": images[card["id"]]["small"],
              "fallback_image_large": images[card["id"]]["large"], "updated_at": now}
@@ -148,7 +190,7 @@ async def fill(client, store) -> FallbackSummary:
             store.upsert_cards(rows)
         summary.found += len(rows)
         summary.not_found += len(cards) - len(rows)
-        print(f"  {set_id} -> {ptcg_id}: {len(rows)} de {len(cards)}", flush=True)
+        print(f"  {set_id} -> {ptcg_id or 'tcgcsv'}: {len(rows)} de {len(cards)}", flush=True)
     return summary
 
 

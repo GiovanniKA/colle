@@ -101,9 +101,9 @@ async def collect(client, store, rate: float, rate_date: date, everything: bool 
         for card in cards:
             theirs = matches.get(card["id"])
             quotes = quotes_for_card(card, card["variants"], theirs, rate, rate_date, now) if theirs else []
-            if everything:
+            if everything and quotes:
                 quotes = [q for q in quotes if changed(q, latest.get((q["card_id"], q["variant"])), now_dt)]
-                if theirs and not quotes:
+                if not quotes:
                     continue  # same price as before: nothing to save, but it has one
             if quotes:
                 rows.extend(quotes)

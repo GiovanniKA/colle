@@ -33,16 +33,16 @@ type Props = {
 export function MovementLine({ line, onChange, onRemove, valueLabel, rightText }: Props) {
   const variants = availableVariants(line.card)
   return (
-    <div className="rounded-2xl border border-border p-3">
+    <div className="rounded-xl bg-surface p-3">
       <div className="flex items-start gap-2">
         <CardImage card={line.card} alt={line.card.name} quality="low" className="w-10 shrink-0" />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-bold">{line.card.name}</p>
+          <p className="truncate font-semibold">{line.card.name}</p>
           <p className="truncate text-sm text-muted">
             {line.card.set_name} · {formatNumber(line.card)}
           </p>
         </div>
-        {rightText && <span className="shrink-0 text-right text-sm font-bold">{rightText}</span>}
+        {rightText && <span className="shrink-0 text-right text-sm font-semibold">{rightText}</span>}
         <button type="button" onClick={onRemove} aria-label="Remover carta" className="shrink-0 rounded-lg px-2 py-1 text-muted">
           ✕
         </button>
@@ -55,7 +55,7 @@ export function MovementLine({ line, onChange, onRemove, valueLabel, rightText }
             type="button"
             aria-pressed={line.variant === v}
             onClick={() => onChange({ ...line, variant: v })}
-            className={`rounded-lg border px-2.5 py-1 text-sm font-bold ${line.variant === v ? 'border-accent bg-accent text-on-accent' : 'border-border'}`}
+            className={`rounded-full px-3 py-1 text-sm font-semibold ${line.variant === v ? 'bg-accent text-on-accent' : 'bg-placeholder'}`}
           >
             {variantLabel(v)}
           </button>
@@ -68,7 +68,7 @@ export function MovementLine({ line, onChange, onRemove, valueLabel, rightText }
           <select
             value={line.condition}
             onChange={(e) => onChange({ ...line, condition: e.target.value as Condition })}
-            className="rounded-lg border border-border bg-surface px-2 py-2"
+            className="rounded-lg bg-placeholder px-2 py-2"
           >
             {CONDITIONS.map((c) => (
               <option key={c} value={c}>

@@ -11,10 +11,13 @@ const NM_OR_BETTER = new Set(['M', 'NM'])
 export function historySeries(points: HistoryPoint[], variant: Variant) {
   const liga = new Map<string, number>()
   const converted: { x: number; y: number }[] = []
-  for (const p of points) {
-    if (p.variant !== variant) continue
+  const mine = points.filter((p) => p.variant === variant)
+  // The collector also saves the Liga's summary (no condition: lowest of any condition, HP and D
+  // included) next to the per-condition prices; it only counts when a collection has nothing else.
+  const withCondition = new Set(mine.filter((p) => p.source === 'liga' && p.condition).map((p) => p.collected_at))
+  for (const p of mine) {
     if (p.source === 'tcgplayer') converted.push({ x: Date.parse(p.collected_at), y: p.price_cents })
-    else if (p.source === 'liga' && (!p.condition || NM_OR_BETTER.has(p.condition))) {
+    else if (p.source === 'liga' && (p.condition ? NM_OR_BETTER.has(p.condition) : !withCondition.has(p.collected_at))) {
       const best = liga.get(p.collected_at)
       liga.set(p.collected_at, best === undefined ? p.price_cents : Math.min(best, p.price_cents))
     }

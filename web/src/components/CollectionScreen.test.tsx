@@ -29,7 +29,7 @@ describe('CollectionScreen', () => {
     expect(screen.getByText('3')).toBeInTheDocument()
     expect(screen.getByText(/2 diferentes/)).toBeInTheDocument()
     expect(screen.getByText('Bulbasaur')).toBeInTheDocument()
-    expect(screen.getAllByText('Foil · NM')).toHaveLength(2)
+    expect(screen.getAllByText('Foil, NM')).toHaveLength(2)
   })
 
   it('changes quantities and asks before removing the last copy', async () => {

@@ -64,7 +64,7 @@ export function SellForm({
       <MoneyInput valueCents={freight} onChange={setFreight} label="Frete (reduz o recebido)" />
 
       <section>
-        <h3 className="mb-2 font-bold">Cartas vendidas</h3>
+        <h3 className="mb-2 font-semibold">Cartas vendidas</h3>
         <CardSearchField onPick={(card) => setSold((s) => [...s, newLine(card)])} />
         <div className="mt-3 space-y-3">
           {sold.map((line, i) => (

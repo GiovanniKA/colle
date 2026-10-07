@@ -69,4 +69,15 @@ describe('useSearch', () => {
     if (state.status !== 'results') throw new Error()
     expect(state.groups[0].cards[0].name).toBe('Charizard ex')
   })
+
+  it('shows the newest set until something is searched', async () => {
+    const latest = vi.fn(async () => ({ setName: 'Pitch Black', cards: [makeCard({ name: 'Darkrai' })] }))
+    const { result } = renderHook(() => useSearch(vi.fn(async () => found('Pikachu')), latest))
+    act(() => result.current.browseLatest())
+    await waitFor(() => expect(result.current.state.status).toBe('results'))
+    expect(result.current.state).toMatchObject({ label: 'Coleção mais recente: Pitch Black', total: 1 })
+    act(() => result.current.run('pikachu'))
+    await waitFor(() => expect(result.current.state.status).toBe('results'))
+    expect(result.current.state).not.toHaveProperty('label')
+  })
 })

@@ -69,7 +69,7 @@ export function CardSheet({ card, ownedCopies, onClose, onExpand, quotes, varian
             {ownedCopies > 0 ? `Na sua coleção: ${ownedCopies}` : 'Toque para ver mais'}
           </span>
           {/* The whole panel already expands on tap; this button makes it reachable by keyboard too. */}
-          <button type="button" onClick={onExpand} className="rounded-xl bg-accent px-4 py-2 font-bold text-on-accent">
+          <button type="button" onClick={onExpand} className="rounded-xl bg-accent px-4 py-2 font-semibold text-on-accent">
             {ownedCopies > 0 ? 'Ver detalhes e preços' : 'Adicionar à coleção'}
           </button>
         </div>
@@ -83,7 +83,7 @@ function SheetPrices({ card, quotes }: { card: CardResult; quotes: PriceQuote[] 
   const rows = versionPrices(quotes, card)
   if (!rows.some((r) => r.quote)) return <p className="mt-4 text-sm text-muted">Sem preço ainda.</p>
   return (
-    <ul className="mt-4 divide-y divide-border rounded-xl border border-border" aria-label="Preço por versão (NM)">
+    <ul className="mt-4 divide-y divide-border rounded-xl bg-bg/60" aria-label="Preço por versão (NM)">
       {rows.map(({ variant, quote }) => (
         <li key={variant} className="flex items-baseline justify-between gap-3 px-3 py-2">
           <span>{variantLabel(variant)}</span>
@@ -92,7 +92,7 @@ function SheetPrices({ card, quotes }: { card: CardResult; quotes: PriceQuote[] 
               <b>{shortPrice(quote)}</b>
               <span className="ml-1.5 text-xs text-muted">
                 {SOURCE_LABELS[quote.source]}
-                {quote.condition ? ` · ${quote.condition}` : ''}
+                {quote.condition ? `, ${quote.condition}` : ''}
               </span>
             </span>
           ) : (

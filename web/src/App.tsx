@@ -1,9 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AddToCollection } from './components/AddToCollection'
 import { BuyForm } from './components/BuyForm'
 import { SellForm } from './components/SellForm'
 import { WalletScreen } from './components/WalletScreen'
 import { LigaCaptureBanner } from './components/LigaCaptureBanner'
+import { MypCaptureBanner } from './components/MypCaptureBanner'
+import { SealedScreen } from './components/SealedScreen'
+import { ProductPage } from './components/ProductPage'
+import { LigaProductBanner } from './components/LigaProductBanner'
+import { productsApi, readLigaProductCapture, type ProductItem } from './sealed/api'
+import type { Product } from './sealed/products'
+import { readMypCapture, type MypCapture } from './prices/myp'
 import { PricePanel } from './components/PricePanel'
 import { CardFull } from './components/CardFull'
 import { CardSheet } from './components/CardSheet'
@@ -26,7 +33,8 @@ type Detail = { card: CardResult; full: boolean; variant?: Variant } | null
 type MovementForm = { kind: 'buy' | 'sell'; card?: CardResult } | null
 
 export default function App() {
-  const { state, run, retry } = useSearch()
+  const { state, run, retry, browseLatest } = useSearch()
+  useEffect(browseLatest, [browseLatest])
   const [viewMode, setViewMode] = useViewMode()
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   // A new search keeps the chosen order but clears the filters (they depend on what was found).
@@ -36,6 +44,7 @@ export default function App() {
   }
   const [detail, setDetail] = useState<Detail>(null)
   const [form, setForm] = useState<MovementForm>(null)
+  const [searchKind, setSearchKind] = useState<'cards' | 'sealed'>('cards')
   const [tab, setTab] = useState<Tab>(() => (readLigaCapture(window.location.hash) ? 'collection' : 'search'))
   const collection = useCollection()
   const wallet = useWallet(collection.key, collection.lock)
@@ -54,20 +63,41 @@ export default function App() {
     const capture = readLigaCapture(window.location.hash)
     return capture && { capture, id: Date.now() }
   })
+  const [mypCapture, setMypCapture] = useState<MypCapture | null>(() => readMypCapture(window.location.hash))
+  const [ligaProduct, setLigaProduct] = useState(() => readLigaProductCapture(window.location.hash))
   useEffect(() => {
     const onHash = () => {
       const capture = readLigaCapture(window.location.hash)
       setLigaCapture(capture && { capture, id: Date.now() })
+      setMypCapture(readMypCapture(window.location.hash))
+      setLigaProduct(readLigaProductCapture(window.location.hash))
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
   const closeLigaCapture = () => {
     setLigaCapture(null)
+    setMypCapture(null)
+    setLigaProduct(null)
     history.replaceState(null, '', window.location.pathname + window.location.search)
   }
 
-  const overlayOpen = detail !== null || form !== null
+  // Sealed products the owner has (one line per language), loaded with the personal key.
+  const [productItems, setProductItems] = useState<ProductItem[]>([])
+  const [product, setProduct] = useState<Product | null>(null)
+  const accessKey = collection.key
+  const reloadProducts = useCallback(() => {
+    if (accessKey) productsApi().list(accessKey).then(setProductItems, () => {})
+    else setProductItems([])
+  }, [accessKey])
+  useEffect(reloadProducts, [reloadProducts])
+  const setProductQuantity = async (id: string, quantity: number) => {
+    if (!accessKey) return
+    await productsApi().setQuantity(accessKey, id, quantity)
+    reloadProducts()
+  }
+
+  const overlayOpen = detail !== null || form !== null || product !== null
   useEffect(() => {
     if (!overlayOpen) return
     document.body.style.overflow = 'hidden'
@@ -75,6 +105,7 @@ export default function App() {
       if (event.key !== 'Escape') return
       setDetail(null)
       setForm(null)
+      setProduct(null)
     }
     window.addEventListener('keydown', onKey)
     return () => {
@@ -95,6 +126,7 @@ export default function App() {
   const scrollByTab = useRef<Record<Tab, number>>({ search: 0, collection: 0, wallet: 0 })
   const goTo = (next: Tab) => {
     setDetail(null)
+    setProduct(null)
     if (next === tab) return
     scrollByTab.current[tab] = window.scrollY
     setTab(next)
@@ -118,17 +150,35 @@ export default function App() {
   return (
     <div className="mx-auto min-h-dvh max-w-5xl px-4 pb-28">
       <div hidden={tab !== 'search'}>
-        <header className="sticky top-0 z-10 -mx-4 bg-bg px-4 pt-5 pb-4">
-          <h1 className="mb-3 text-lg font-extrabold tracking-tight">Minhas Cartinhas</h1>
-          <SearchBar onSearch={search} />
+        <header className="sticky top-0 z-10 -mx-4 bg-bg/85 px-4 pt-5 pb-3 backdrop-blur-xl">
+          <h1 className="mb-3 font-display text-[34px] leading-tight font-bold tracking-tight">Buscar</h1>
+          <div className="mb-3 grid grid-cols-2 rounded-[10px] bg-placeholder p-0.5" role="radiogroup" aria-label="O que buscar">
+            {(['cards', 'sealed'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={searchKind === value}
+                onClick={() => setSearchKind(value)}
+                className={`rounded-lg py-1.5 text-sm font-semibold ${searchKind === value ? 'bg-surface shadow-sm' : 'text-muted'}`}
+              >
+                {value === 'cards' ? 'Cartas' : 'Lacrados'}
+              </button>
+            ))}
+          </div>
+          {searchKind === 'cards' && <SearchBar onSearch={search} />}
         </header>
         <main>
-          <Results state={state} viewMode={viewMode} onViewModeChange={setViewMode} onRetry={retry} onSelect={select} prices={priceBook.byCard} filters={filters} onFiltersChange={setFilters} />
+          {searchKind === 'cards' ? (
+            <Results state={state} viewMode={viewMode} onViewModeChange={setViewMode} onRetry={retry} onSelect={select} prices={priceBook.byCard} filters={filters} onFiltersChange={setFilters} />
+          ) : (
+            <SealedScreen onSelect={setProduct} />
+          )}
         </main>
       </div>
       <div hidden={tab !== 'collection'}>
         <header className="pt-5 pb-4">
-          <h1 className="text-2xl font-extrabold tracking-tight">Minha coleção</h1>
+          <h1 className="font-display text-[34px] leading-tight font-bold tracking-tight">Coleção</h1>
         </header>
         <main>
           <CollectionScreen
@@ -140,12 +190,15 @@ export default function App() {
             onLock={collection.lock}
             onSelect={select}
             onGoToSearch={() => goTo('search')}
+            products={productItems}
+            onSelectProduct={(item) => setProduct(item.product)}
+            onSetProductQuantity={setProductQuantity}
           />
         </main>
       </div>
       <div hidden={tab !== 'wallet'}>
         <header className="pt-5 pb-4">
-          <h1 className="text-2xl font-extrabold tracking-tight">Carteira</h1>
+          <h1 className="font-display text-[34px] leading-tight font-bold tracking-tight">Carteira</h1>
         </header>
         <main>
           <WalletScreen state={wallet.state} onBuy={() => startMovement('buy')} onSell={() => startMovement('sell')} onRetry={wallet.reload} />
@@ -166,24 +219,6 @@ export default function App() {
       )}
       {detail?.full && (
         <CardFull card={detail.card} variant={detail.variant} onBack={() => setDetail(null)}>
-          <AddToCollection
-            key={`${detail.card.id}-${collection.state.status}`}
-            card={detail.card}
-            owned={owned}
-            status={collection.state.status}
-            onAdd={collection.add}
-            onGoToCollection={() => goTo('collection')}
-          />
-          {collection.state.status !== 'locked' && (
-            <div className="mt-4 flex gap-2">
-              <button type="button" onClick={() => startMovement('buy', detail.card)} className="flex-1 rounded-xl bg-accent px-4 py-3 font-bold text-on-accent">
-                Registrar compra
-              </button>
-              <button type="button" onClick={() => startMovement('sell', detail.card)} className="flex-1 rounded-xl border border-border px-4 py-3 font-bold text-accent">
-                Registrar venda
-              </button>
-            </div>
-          )}
           <PricePanel
             card={detail.card}
             quotes={priceBook.quotes}
@@ -193,6 +228,26 @@ export default function App() {
             accessKey={collection.key}
             variant={detail.variant}
           />
+          <div className="mt-8">
+            <AddToCollection
+              key={`${detail.card.id}-${collection.state.status}`}
+              card={detail.card}
+              owned={owned}
+              status={collection.state.status}
+              onAdd={collection.add}
+              onGoToCollection={() => goTo('collection')}
+            />
+            {collection.state.status !== 'locked' && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => startMovement('buy', detail.card)} className="rounded-xl bg-accent px-4 py-3 font-semibold text-on-accent">
+                  Registrar compra
+                </button>
+                <button type="button" onClick={() => startMovement('sell', detail.card)} className="rounded-xl bg-surface px-4 py-3 font-semibold text-accent">
+                  Registrar venda
+                </button>
+              </div>
+            )}
+          </div>
         </CardFull>
       )}
 
@@ -208,6 +263,20 @@ export default function App() {
         />
       )}
 
+      {product && (
+        <ProductPage
+          key={product.id}
+          product={product}
+          accessKey={accessKey}
+          owned={productItems.filter((i) => i.product_id === product.id)}
+          onChanged={reloadProducts}
+          onBack={() => setProduct(null)}
+        />
+      )}
+      {ligaProduct && <LigaProductBanner capture={ligaProduct} accessKey={accessKey} onSaved={reloadProducts} onDone={closeLigaCapture} />}
+      {mypCapture && (
+        <MypCaptureBanner capture={mypCapture} accessKey={collection.key} onSaved={(id) => refreshPrices([id])} onDone={closeLigaCapture} />
+      )}
       {ligaCapture && (
         <LigaCaptureBanner
           key={ligaCapture.id}

@@ -19,7 +19,7 @@ export function CardRow({ card, price, onSelect }: Props) {
         <span className="block truncate">{card.name}</span>
         <span className="block truncate text-sm text-muted">{details}</span>
       </span>
-      {price && <span className="shrink-0 font-bold">{shortPrice(price)}</span>}
+      {price && <span className="shrink-0 font-semibold">{shortPrice(price)}</span>}
     </button>
   )
 }
