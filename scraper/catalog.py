@@ -53,13 +53,14 @@ def set_to_row(set_json: dict) -> dict:
     }
 
 
-# TCGdex gives Black & White era cards no Foil/Reverse; fixed by hand when an owner's card needs it
+# TCGdex gives some cards (Black & White era, XY promos) no Foil/Reverse; fixed by hand when an owner's card needs it
 # (checked on TCGplayer's printings). Applied on every copy, so the weekly sync keeps them.
 VARIANT_FIXES = {
     "bw1-71": {"normal": False, "holo": True, "reverse": True},  # Zoroark, Rare Holo
     "bw4-27": {"normal": False, "holo": True, "reverse": True},  # Articuno, Rare Holo
     "bw4-41": {"normal": False, "holo": True, "reverse": True},  # Zapdos, Rare Holo
     "bw8-34": {"normal": False, "holo": True, "reverse": True},  # Manaphy, Rare Holo
+    "xyp-XY124": {"normal": False, "holo": True},  # Pikachu-EX full art promo (Liga sells it as Foil)
 }
 
 

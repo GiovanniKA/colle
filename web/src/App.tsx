@@ -6,7 +6,8 @@ import { WalletScreen } from './components/WalletScreen'
 import { LigaCaptureBanner } from './components/LigaCaptureBanner'
 import { MypCaptureBanner } from './components/MypCaptureBanner'
 import { SealedScreen } from './components/SealedScreen'
-import { Segmented } from './components/ui'
+import { ShopScreen } from './components/ShopScreen'
+import { BTN_TEXT, Segmented } from './components/ui'
 import { ProductPage } from './components/ProductPage'
 import { LigaProductBanner } from './components/LigaProductBanner'
 import { forgetProductTarget, productsApi, productValue, readLigaProductCapture, type ProductItem } from './sealed/api'
@@ -89,6 +90,7 @@ export default function App() {
   const [sealedMoves, setSealedMoves] = useState<Awaited<ReturnType<ReturnType<typeof productsApi>['recent']>>>([])
   const [product, setProduct] = useState<Product | null>(null)
   const [manualVersion, setManualVersion] = useState(0)
+  const [showShop, setShowShop] = useState(false)
   const accessKey = collection.key
   const loadProducts = useCallback(() => {
     if (accessKey) {
@@ -181,7 +183,14 @@ export default function App() {
       </div>
       <div hidden={tab !== 'collection'} className="mx-auto max-w-2xl">
         <header className="pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-4">
-          <h1 className="font-display text-[34px] leading-tight font-bold tracking-tight">Coleção</h1>
+          <div className="flex items-center justify-between">
+            <h1 className="font-display text-[34px] leading-tight font-bold tracking-tight">Coleção</h1>
+            {collection.state.status === 'ready' && accessKey && (
+              <button type="button" onClick={() => setShowShop(true)} className={BTN_TEXT}>
+                Lojinha
+              </button>
+            )}
+          </div>
         </header>
         <main>
           <CollectionScreen
@@ -278,6 +287,9 @@ export default function App() {
             setManualVersion((n) => n + 1)
           }}
         />
+      )}
+      {showShop && accessKey && collection.state.status === 'ready' && (
+        <ShopScreen accessKey={accessKey} cards={collection.state.items} products={productItems} quotes={priceBook.quotes} onClose={() => setShowShop(false)} />
       )}
       {ligaProduct && (
         <LigaProductBanner

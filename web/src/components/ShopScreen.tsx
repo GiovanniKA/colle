@@ -1,0 +1,422 @@
+import { useEffect, useState } from 'react'
+import type { CollectionItem } from '../collection/types'
+import type { PriceQuote } from '../prices/types'
+import { formatBRL, itemValue, shortPrice, SOURCE_LABELS } from '../prices/valuation'
+import { displayProductName, type ProductItem } from '../sealed/api'
+import { versionPrefix } from '../search/versionChips'
+import { shopApi, shopUrl, type PriceMode, type Shop, type ShopItem, type ShopKind } from '../shop/api'
+import { CardImage } from './CardImage'
+import { MoneyInput } from './MoneyInput'
+import { FIELD_ROW, FieldGroup } from './MovementForm'
+import { BottomPrompt, BTN_PRIMARY, BTN_SECONDARY, BTN_TEXT, ROW, SECTION_TITLE, Segmented, Stepper } from './ui'
+
+type Props = { accessKey: string; cards: CollectionItem[]; products: ProductItem[]; quotes: PriceQuote[]; onClose: () => void }
+
+/** One owned line that can go in the shop: a card (version + condition) or a sealed product (language). */
+type Owned = { kind: ShopKind; id: string; name: string; detail: string; owned: number; art: React.ReactNode; value: string | null }
+
+const TOKEN_KEY = 'shop-token' // the code is only shown once; kept here to share the same link again
+const DAYS = [
+  { value: '1', label: '1 dia' },
+  { value: '3', label: '3 dias' },
+  { value: '7', label: '7 dias' },
+] as const
+const MODES: { value: PriceMode; label: string }[] = [
+  { value: 'fixed', label: 'Valor' },
+  { value: 'percent', label: '% da Liga' },
+  { value: 'ask', label: 'A combinar' },
+]
+const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+
+function readToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+/** The owner's shop: the ad text, what is up for sale or trade, and the link / image to share. */
+export function ShopScreen({ accessKey, cards, products, quotes, onClose }: Props) {
+  const api = shopApi()
+  const [shop, setShop] = useState<Shop | null>(null)
+  const [error, setError] = useState('')
+  const [editing, setEditing] = useState<Owned | null>(null)
+
+  useEffect(() => {
+    shopApi().get(accessKey).then(setShop, (e: Error) => setError(e.message))
+  }, [accessKey])
+
+  const owned: Owned[] = [
+    ...cards.map((i) => ({
+      kind: 'card' as const, id: i.id, name: i.card.name, owned: i.quantity,
+      detail: `${i.card.set_name} #${i.card.local_id} · ${versionPrefix(i.card, i.variant)}${i.condition}`,
+      art: <CardImage card={i.card} alt="" quality="low" className="w-10 shrink-0" />,
+      value: priceLabel(itemValue(i, quotes)),
+    })),
+    ...products.map((i) => ({
+      kind: 'product' as const, id: i.id, name: displayProductName(i.product.name), owned: i.quantity,
+      detail: `${i.product.kind} · ${i.language === 'PT' ? 'Português' : 'Inglês'}`,
+      art: i.product.image_url ? <img src={i.product.image_url} alt="" className="h-14 w-10 shrink-0 object-contain" /> : <span className="h-14 w-10 shrink-0" />,
+      value: i.liga ? `Liga ${formatBRL(i.liga.price_cents)}` : null,
+    })),
+  ]
+  const inShop = (o: Owned) => shop?.items.find((s) => (o.kind === 'card' ? s.collection_item_id : s.product_item_id) === o.id)
+  const listed = owned.filter(inShop)
+  const rest = owned.filter((o) => !inShop(o))
+
+  const reload = () => api.get(accessKey).then(setShop, (e: Error) => setError(e.message))
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Lojinha" className="fixed inset-0 z-40 overflow-y-auto bg-bg">
+      <div className="mx-auto max-w-xl px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-24">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-[34px] leading-tight font-bold tracking-tight">Lojinha</h2>
+          <button type="button" onClick={onClose} className={BTN_TEXT}>
+            Fechar
+          </button>
+        </div>
+        {error && <p className="mt-4 text-loss">{error}</p>}
+        {!shop && !error && (
+          <p className="mt-8 text-center text-muted" role="status">
+            Carregando…
+          </p>
+        )}
+        {shop && (
+          <>
+            <LinkBox accessKey={accessKey} shop={shop} onChanged={reload} />
+            <AdText accessKey={accessKey} shop={shop} onSaved={setShop} />
+            <BulkPercent
+              listed={listed.length}
+              total={owned.length}
+              onApply={async (percent, everything) => setShop(await api.applyPercent(accessKey, percent, everything))}
+            />
+
+            <section className="mt-8" aria-labelledby="listed-title">
+              <h3 id="listed-title" className={SECTION_TITLE}>
+                Na lojinha{listed.length ? `: ${listed.length}` : ''}
+              </h3>
+              {listed.length === 0 && <p className="mt-1 text-muted">Toque num item da sua coleção, abaixo, para pôr na lojinha.</p>}
+              <ul className="mt-1">
+                {listed.map((o) => (
+                  <OwnedRow key={o.id} item={o} shopItem={inShop(o)} onClick={() => setEditing(o)} />
+                ))}
+              </ul>
+            </section>
+
+            <section className="mt-8" aria-labelledby="rest-title">
+              <h3 id="rest-title" className={SECTION_TITLE}>
+                Da sua coleção
+              </h3>
+              {rest.length === 0 && <p className="mt-1 text-muted">Tudo o que você tem já está na lojinha.</p>}
+              <ul className="mt-1">
+                {rest.map((o) => (
+                  <OwnedRow key={o.id} item={o} onClick={() => setEditing(o)} />
+                ))}
+              </ul>
+            </section>
+          </>
+        )}
+      </div>
+      {editing && (
+        <ItemEditor
+          key={editing.id}
+          item={editing}
+          current={inShop(editing)}
+          onClose={() => setEditing(null)}
+          onSave={async (quantity, mode, cents, percent) => {
+            const saved = await api.setItem(accessKey, editing.kind, editing.id, quantity, { mode, cents, percent })
+            // The answer is the item as saved (null = taken out): no second trip to reload the shop.
+            setShop((s) => s && { ...s, items: [...s.items.filter((i) => (editing.kind === 'card' ? i.collection_item_id : i.product_item_id) !== editing.id), ...(saved ? [saved] : [])] })
+            setEditing(null)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function OwnedRow({ item, shopItem, onClick }: { item: Owned; shopItem?: ShopItem; onClick: () => void }) {
+  const price = shopItem && (shopItem.final_cents != null ? formatBRL(shopItem.final_cents) : shopItem.price_mode === 'percent' ? 'Sem Liga: a combinar' : 'A combinar')
+  return (
+    <li className={ROW}>
+      <button type="button" onClick={onClick} className="flex w-full items-center gap-3 text-left">
+        {item.art}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{item.name}</span>
+          <span className="block truncate text-sm text-muted">{item.detail}</span>
+          {item.value && <span className="block text-sm text-muted">{item.value} cada</span>}
+          {shopItem && (
+            <span className="block text-sm">
+              {shopItem.quantity} de {item.owned} · <span className="font-semibold text-accent">{price}</span>
+              {shopItem.price_mode === 'percent' ? ` (${shopItem.percent}% da Liga)` : ''}
+            </span>
+          )}
+        </span>
+        <span className="text-sm text-muted">{shopItem ? 'Editar' : `${item.owned} un.`}</span>
+      </button>
+    </li>
+  )
+}
+
+function ItemEditor({ item, current, onClose, onSave }: {
+  item: Owned
+  current?: ShopItem
+  onClose: () => void
+  onSave: (quantity: number, mode: PriceMode, cents?: number, percent?: number) => Promise<void>
+}) {
+  const [quantity, setQuantity] = useState(current?.quantity ?? item.owned)
+  const [mode, setMode] = useState<PriceMode>(current?.price_mode ?? 'percent')
+  const [cents, setCents] = useState(current?.price_cents ?? 0)
+  const [percent, setPercent] = useState(current?.percent ?? 90)
+  const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle')
+  const valid = mode === 'ask' || (mode === 'fixed' ? cents > 0 : percent >= 1 && percent <= 500)
+
+  const save = async (q: number) => {
+    setStatus('saving')
+    try {
+      await onSave(q, mode, mode === 'fixed' ? cents : undefined, mode === 'percent' ? percent : undefined)
+    } catch {
+      setStatus('error')
+    }
+  }
+
+  return (
+    <BottomPrompt
+      title={item.name}
+      onClose={onClose}
+      closeLabel="Cancelar"
+      action={{ label: status === 'saving' ? 'Salvando…' : current ? 'Salvar' : 'Pôr na lojinha', onClick: () => save(quantity), disabled: !valid || status === 'saving' }}
+    >
+      <p>{item.detail}</p>
+      <div className="mt-3 flex items-center justify-between text-text">
+        <span>Disponível (de {item.owned})</span>
+        <Stepper value={quantity} min={1} max={item.owned} name={item.name} onChange={setQuantity} />
+      </div>
+      <div className="mt-3">
+        <Segmented label="Preço" options={MODES} value={mode} onChange={setMode} size="sm" />
+      </div>
+      <div className="mt-3">
+        {mode === 'fixed' && (
+          <FieldGroup>
+            <MoneyInput label="Preço" valueCents={cents} onChange={setCents} />
+          </FieldGroup>
+        )}
+        {mode === 'percent' && (
+          <FieldGroup>
+            <label className={FIELD_ROW}>
+              <span>Porcentagem da Liga</span>
+              <span className="flex items-center text-text">
+                <input
+                  inputMode="numeric"
+                  value={percent || ''}
+                  onChange={(e) => setPercent(Number(e.target.value.replace(/\D/g, '').slice(0, 3)))}
+                  aria-label="Porcentagem da Liga"
+                  className="w-14 bg-transparent text-right text-base font-semibold outline-none"
+                />
+                %
+              </span>
+            </label>
+          </FieldGroup>
+        )}
+        {mode === 'percent' && (
+          <p className="mt-1 text-sm">
+            {current?.liga_cents != null
+              ? `Liga hoje: ${formatBRL(current.liga_cents)} → ${formatBRL(Math.round((current.liga_cents * percent) / 10000) * 100)}`
+              : 'Calculado sobre o menor preço da Liga ao gerar o link. Sem preço da Liga, fica "a combinar".'}
+          </p>
+        )}
+        {mode === 'ask' && <p className="text-sm">Aparece como "A combinar".</p>}
+      </div>
+      {current && (
+        <button type="button" onClick={() => save(0)} className={`mt-2 ${BTN_TEXT} text-loss`}>
+          Tirar da lojinha
+        </button>
+      )}
+      <p aria-live="polite" className="mt-1 text-sm">
+        {status === 'error' && 'Não deu para salvar. Tente de novo.'}
+      </p>
+    </BottomPrompt>
+  )
+}
+
+function AdText({ accessKey, shop, onSaved }: { accessKey: string; shop: Shop; onSaved: (shop: Shop) => void }) {
+  const [text, setText] = useState(shop.description)
+  const [showLiga, setShowLiga] = useState(shop.show_liga)
+  const save = (description: string, liga: boolean) =>
+    shopApi().setSettings(accessKey, description, liga).then(onSaved, () => {})
+  return (
+    <section className="mt-6" aria-labelledby="ad-title">
+      <h3 id="ad-title" className={SECTION_TITLE}>
+        Anúncio
+      </h3>
+      <textarea
+        value={text}
+        maxLength={500}
+        rows={3}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => text !== shop.description && save(text, showLiga)}
+        placeholder="Ex.: Aceito troca e venda. Entrego em São Paulo."
+        aria-label="Texto do anúncio"
+        className="mt-2 w-full rounded-xl bg-surface p-3 text-base outline-none placeholder:text-muted"
+      />
+      <label className="mt-2 flex min-h-11 items-center justify-between gap-3">
+        <span>Mostrar o preço da Liga ao lado</span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={showLiga}
+          onChange={(e) => {
+            setShowLiga(e.target.checked)
+            void save(text, e.target.checked)
+          }}
+          className="h-6 w-11 accent-[var(--accent)]"
+        />
+      </label>
+    </section>
+  )
+}
+
+function LinkBox({ accessKey, shop, onChanged }: { accessKey: string; shop: Shop; onChanged: () => void }) {
+  const [days, setDays] = useState<'1' | '3' | '7'>('3')
+  const [token, setToken] = useState(readToken)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const url = shop.link && token ? shopUrl(token) : null
+
+  const publish = async () => {
+    setBusy(true)
+    setMessage('')
+    try {
+      const { token } = await shopApi().publish(accessKey, Number(days) as 1 | 3 | 7)
+      try {
+        localStorage.setItem(TOKEN_KEY, token)
+      } catch {
+        // storage blocked: the link still works, shared right now
+      }
+      setToken(token)
+      onChanged()
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Não deu para gerar o link.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  const share = async () => {
+    if (!url) return
+    try {
+      if (navigator.share) await navigator.share({ title: 'Lojinha', url })
+      else {
+        await navigator.clipboard.writeText(url)
+        setMessage('Link copiado.')
+      }
+    } catch {
+      // closed the share sheet
+    }
+  }
+
+  return (
+    <div className="mt-4 rounded-2xl bg-surface p-4">
+      {shop.link ? (
+        <>
+          <p className="font-semibold">Link ativo até {when(shop.link.expires_at)}</p>
+          <p className="mt-1 text-sm text-muted">Mostra a lojinha como estava em {when(shop.link.created_at)}. Mudou algo? Gere de novo (o link antigo para).</p>
+          {url ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" onClick={share} className={BTN_PRIMARY}>
+                Compartilhar link
+              </button>
+              <a href={url} target="_blank" rel="noreferrer" className={BTN_SECONDARY}>
+                Abrir página e imagem
+              </a>
+            </div>
+          ) : (
+            <p className="mt-2 text-sm">Este aparelho não guardou o link. Gere um novo para compartilhar.</p>
+          )}
+          <button
+            type="button"
+            onClick={async () => {
+              await shopApi().unpublish(accessKey)
+              onChanged()
+            }}
+            className={`mt-2 ${BTN_TEXT} text-loss`}
+          >
+            Desativar agora
+          </button>
+        </>
+      ) : (
+        <p className="font-semibold">Nenhum link ativo</p>
+      )}
+      <div className="mt-4">
+        <Segmented label="Validade do link" options={DAYS.map((d) => ({ ...d }))} value={days} onChange={setDays} size="sm" />
+      </div>
+      <button type="button" onClick={publish} disabled={busy} className={`mt-3 w-full ${shop.link ? BTN_SECONDARY : BTN_PRIMARY}`}>
+        {busy ? 'Gerando…' : shop.link ? 'Gerar link novo' : 'Gerar link'}
+      </button>
+      <p aria-live="polite" className="mt-2 text-sm">
+        {message}
+      </p>
+    </div>
+  )
+}
+
+/** "Liga R$ 12,00", or the source it came from when the Liga has none. */
+function priceLabel(quote: PriceQuote | null): string | null {
+  if (!quote) return null
+  return quote.source === 'liga' ? `Liga ${formatBRL(quote.price_cents)}` : `${SOURCE_LABELS[quote.source]} ${shortPrice(quote)}`
+}
+
+/** One % of the Liga for many items at once: those already in the shop, or the whole collection. */
+function BulkPercent({ listed, total, onApply }: { listed: number; total: number; onApply: (percent: number, everything: boolean) => Promise<void> }) {
+  const [percent, setPercent] = useState(90)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const valid = percent >= 1 && percent <= 500
+  const apply = async (everything: boolean) => {
+    const count = everything ? total : listed
+    if (everything && !window.confirm(`Pôr os ${total} itens da coleção na lojinha a ${percent}% da Liga, com todas as cópias?`)) return
+    setBusy(true)
+    setMessage('')
+    try {
+      await onApply(percent, everything)
+      setMessage(`${count} ${count === 1 ? 'item' : 'itens'} a ${percent}% da Liga.`)
+    } catch {
+      setMessage('Não deu para aplicar a todos. Tente de novo.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="mt-6" aria-labelledby="bulk-title">
+      <h3 id="bulk-title" className={SECTION_TITLE}>
+        Aplicar a todas
+      </h3>
+      <FieldGroup>
+        <label className={FIELD_ROW}>
+          <span>Porcentagem da Liga</span>
+          <span className="flex items-center text-text">
+            <input
+              inputMode="numeric"
+              value={percent || ''}
+              onChange={(e) => setPercent(Number(e.target.value.replace(/\D/g, '').slice(0, 3)))}
+              aria-label="Porcentagem da Liga para todas"
+              className="w-14 bg-transparent text-right text-base font-semibold outline-none"
+            />
+            %
+          </span>
+        </label>
+      </FieldGroup>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={() => apply(false)} disabled={!valid || busy || listed === 0} className={BTN_SECONDARY}>
+          Às da lojinha ({listed})
+        </button>
+        <button type="button" onClick={() => apply(true)} disabled={!valid || busy || total === 0} className={BTN_SECONDARY}>
+          Pôr toda a coleção ({total})
+        </button>
+      </div>
+      <p aria-live="polite" className="mt-2 text-sm">
+        {busy ? 'Aplicando…' : message}
+      </p>
+    </section>
+  )
+}
