@@ -11,25 +11,30 @@ export function TransactionItemRow({ tx }: { tx: Transaction }) {
   const moved = tx.lines.filter((l) => l.role !== 'tradein')
   const given = tx.lines.filter((l) => l.role === 'tradein')
   const copies = moved.reduce((n, l) => n + l.quantity, 0)
+  const isTrade = tx.kind === 'buy' && given.length > 0 && tx.cash_cents === 0
   const names = (lines: typeof tx.lines) => lines.map((l) => `${l.quantity > 1 ? `${l.quantity}× ` : ''}${l.card.name} (${versionPrefix(l.card, l.variant)}${l.condition})`).join(', ')
   return (
     <li className="flex items-start justify-between gap-3 border-b border-border py-3 last:border-0">
       <span className="min-w-0">
         <span className="block font-semibold">
-          {tx.kind === 'buy' ? 'Compra' : 'Venda'}, {copies} {copies === 1 ? 'carta' : 'cartas'}
+          {isTrade ? 'Troca' : tx.kind === 'buy' ? 'Compra' : 'Venda'}, {copies} {copies === 1 ? 'carta' : 'cartas'}
         </span>
         <span className="line-clamp-2 text-[15px] text-muted">
           {names(moved)}, {date}
           {tx.place ? `, ${tx.place}` : ''}
         </span>
-        {given.length > 0 && <span className="line-clamp-2 text-[13px] text-muted">Dei em troca: {names(given)}</span>}
+        {given.length > 0 && <span className="line-clamp-2 text-[13px] text-muted">Dei: {names(given)}</span>}
       </span>
       <span className="shrink-0 text-right">
-        <span className="block font-semibold tabular-nums">
-          {tx.kind === 'buy' ? '−' : '+'}
-          {formatBRL(money)}
-        </span>
-        {tx.kind === 'sell' && <span className={`block text-[13px] ${realized >= 0 ? 'text-ok' : 'text-loss'}`}>{formatSignedBRL(realized)}</span>}
+        {money > 0 && (
+          <span className="block font-semibold tabular-nums">
+            {tx.kind === 'buy' ? '−' : '+'}
+            {formatBRL(money)}
+          </span>
+        )}
+        {(tx.kind === 'sell' || given.length > 0) && (
+          <span className={`block text-[13px] ${realized >= 0 ? 'text-ok' : 'text-loss'}`}>{formatSignedBRL(realized)}</span>
+        )}
       </span>
     </li>
   )

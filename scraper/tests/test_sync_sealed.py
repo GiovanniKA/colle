@@ -48,6 +48,37 @@ def test_cut_white_removes_the_background_around_the_product_only():
     assert corner[3] == 0
 
 
+def test_cut_white_keeps_white_cardboard_that_touches_the_photo_edge():
+    import io
+
+    from PIL import Image
+
+    from sync_sealed import cut_white
+
+    blister = Image.new("RGB", (60, 100), "white")  # tight photo: the card fills the width
+    blister.paste((242, 242, 240), (0, 10, 60, 95))  # white cardboard, a shade darker than the backdrop
+    blister.paste((30, 30, 160), (15, 30, 45, 80))  # the cards inside
+    out = Image.open(io.BytesIO(cut_white(_png(blister), trim=False)))
+    assert out.getpixel((2, 20))[3] == 255  # the cardboard stays
+    assert out.getpixel((30, 3))[3] == 0  # the backdrop above goes
+
+
+def test_cut_white_keeps_a_white_box_face_the_backdrop_leaks_into():
+    import io
+
+    from PIL import Image
+
+    from sync_sealed import cut_white
+
+    box = Image.new("RGB", (100, 100), "white")
+    box.paste((200, 30, 30), (10, 10, 90, 90))  # the box outline...
+    box.paste((255, 255, 255), (14, 14, 86, 86))  # ...with a pure white face
+    box.paste((255, 255, 255), (10, 48, 14, 52))  # and a gap in the outline, open to the backdrop
+    out = Image.open(io.BytesIO(cut_white(_png(box), trim=False)))
+    assert out.getpixel((50, 30))[3] == 255  # the face stays (all but the gap's own rows)
+    assert out.getpixel((5, 50))[3] == 0  # the backdrop goes
+
+
 def test_cut_white_opens_the_hang_hole_of_a_blister():
     import io
 

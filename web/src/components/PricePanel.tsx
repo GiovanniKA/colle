@@ -174,19 +174,9 @@ function PriceHistory({ card, accessKey, variant, load }: { card: CardResult; ac
   if (!shown) return null
   const { liga, converted } = historySeries(points, shown)
   if (liga.length + converted.length < 2) return null
-  const first = liga[0]
-  const last = liga.at(-1)
-  const change = first && last && last.x - first.x >= 86_400_000 ? last.y - first.y : null
   return (
     <div className="mt-1">
-      {change !== null && first && (
-        <p className={`text-sm font-semibold ${change >= 0 ? 'text-ok' : 'text-loss'}`}>
-          {change >= 0 ? '+' : '−'}
-          {formatBRL(Math.abs(change))} ({change >= 0 ? '+' : '−'}
-          {Math.abs((change / first.y) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%){' '}
-          <span className="font-normal text-muted">desde {new Date(first.x).toLocaleDateString('pt-BR')}</span>
-        </p>
-      )}
+      <PriceChange points={liga} />
       <div className="mt-4">
         <LineChart
           description={`Histórico de preço de ${card.name}, ${variantLabel(shown)}, NM`}
@@ -197,5 +187,21 @@ function PriceHistory({ card, accessKey, variant, load }: { card: CardResult; ac
         />
       </div>
     </div>
+  )
+}
+
+/** "+R$ 12,00 (+8%) desde 06/10/2026": change between the first and last point, once a day apart. */
+export function PriceChange({ points }: { points: { x: number; y: number }[] }) {
+  const first = points[0]
+  const last = points.at(-1)
+  if (!first || !last || last.x - first.x < 86_400_000) return null
+  const change = last.y - first.y
+  return (
+    <p className={`text-sm font-semibold ${change >= 0 ? 'text-ok' : 'text-loss'}`}>
+      {change >= 0 ? '+' : '−'}
+      {formatBRL(Math.abs(change))} ({change >= 0 ? '+' : '−'}
+      {Math.abs((change / first.y) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%){' '}
+      <span className="font-normal text-muted">desde {new Date(first.x).toLocaleDateString('pt-BR')}</span>
+    </p>
   )
 }

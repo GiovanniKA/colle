@@ -107,3 +107,9 @@ def test_card_to_row_rarity_none_text_is_empty(load):
     card = load("card_sv03.5-199.json")
     card["rarity"] = "None"
     assert card_to_row(card)["rarity"] is None
+
+
+def test_card_to_row_applies_variant_fixes():
+    card = {"id": "bw4-27", "localId": "27", "name": "Articuno", "set": {"id": "bw4"}, "variants": {"normal": True}}
+    row = card_to_row(card)
+    assert (row["has_normal"], row["has_holo"], row["has_reverse"]) == (False, True, True)

@@ -4,6 +4,9 @@ import { displayProductName, displaySetName, LANGUAGES, ligaProductUrl, products
 import type { Product } from '../sealed/products'
 import { formatSignedBRL } from '../wallet/money'
 import { ArtPage } from './ArtPage'
+import { LigaLinkPicker } from './LigaLinkPicker'
+import { LineChart } from './LineChart'
+import { PriceChange } from './PricePanel'
 import { MoneyInput } from './MoneyInput'
 import { DateField, FIELD_ROW, FieldGroup, PlaceField } from './MovementForm'
 import { Approx } from './Approx'
@@ -18,6 +21,8 @@ type Props = {
   onBack: () => void
   /** −/+ on what is owned (0 removes it). */
   onSetQuantity?: (id: string, quantity: number) => Promise<void>
+  /** The product changed in the database (a hand-registered one linked to the Liga gets its name and photo). */
+  onProductChanged?: (product: Product) => void
 }
 
 type Action = 'have' | 'buy' | 'sell'
@@ -31,10 +36,11 @@ const today = () => new Date().toLocaleDateString('sv-SE')
 const day = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('pt-BR')
 
 /** A sealed product: one price (Liga in the chosen language, or the converted TCGplayer one) and what you did with it. */
-export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSetQuantity }: Props) {
+export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSetQuantity, onProductChanged }: Props) {
   const api = productsApi()
   const [language, setLanguage] = useState<Language>(owned[0]?.language ?? 'EN')
   const [liga, setLiga] = useState<Awaited<ReturnType<typeof api.ligaLatest>>>([])
+  const [history, setHistory] = useState<Awaited<ReturnType<typeof api.ligaHistory>>>([])
   const [movements, setMovements] = useState<ProductMovement[]>([])
   const [reload, setReload] = useState(0)
 
@@ -42,14 +48,19 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSe
     if (!accessKey) return
     const api = productsApi()
     api.ligaLatest(accessKey, product.id).then(setLiga, () => setLiga([]))
+    api.ligaHistory(accessKey, product.id).then(setHistory, () => setHistory([]))
     api.movements(accessKey, product.id).then(setMovements, () => setMovements([]))
   }, [accessKey, product.id, reload])
 
   const ligaPrice = liga.find((l) => l.language === language)
+  const chart = history.filter((h) => h.language === language).map((h) => ({ x: new Date(h.collected_at).getTime(), y: h.price_cents }))
   const item = owned.find((i) => i.language === language)
   const name = displayProductName(product.name)
   // The kind says nothing new when the name already has it ("Trainer's Toolkit (2025)").
-  const facts = [name.toLowerCase().includes(product.kind.toLowerCase()) ? '' : product.kind, product.released_on ? `lançado em ${day(product.released_on)}` : '']
+  const facts = [
+    name.toLowerCase().includes(product.kind.toLowerCase()) ? '' : product.kind,
+    product.manual ? `cadastrado à mão${product.released_on ? `, ${product.released_on.slice(0, 4)}` : ''}` : product.released_on ? `lançado em ${day(product.released_on)}` : '',
+  ]
     .filter(Boolean)
     .join(', ')
 
@@ -85,6 +96,14 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSe
           <>
             <p className="font-display text-[34px] leading-none font-bold tracking-tight">{formatBRL(ligaPrice.price_cents)}</p>
             <p className="mt-1.5 text-sm text-muted">Liga, menor preço em {language === 'EN' ? 'inglês' : 'português'}, {day(ligaPrice.collected_at)}</p>
+            {chart.length >= 2 && (
+              <div className="mt-1">
+                <PriceChange points={chart} />
+                <div className="mt-4">
+                  <LineChart description={`Histórico de preço de ${name} na Liga`} series={[{ label: 'Liga', color: 'var(--accent)', points: chart }]} />
+                </div>
+              </div>
+            )}
           </>
         ) : product.price_cents !== null ? (
           <>
@@ -97,6 +116,11 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSe
               {product.fx_date ? `, PTAX ${day(product.fx_date)}` : ''})
             </p>
           </>
+        ) : product.typed_price_cents ? (
+          <>
+            <p className="font-display text-[34px] leading-none font-bold tracking-tight text-muted">{formatBRL(product.typed_price_cents)}</p>
+            <p className="mt-1.5 text-sm text-muted">Valor informado por você. Não entra na carteira até ligar à Liga.</p>
+          </>
         ) : (
           <p className="text-muted">Sem preço ainda.</p>
         )}
@@ -105,7 +129,7 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSe
             href={ligaProductUrl(product)}
             target="_blank"
             rel="noreferrer"
-            onClick={() => rememberProductTarget(product, language)}
+            onClick={() => !product.manual && rememberProductTarget(product, language)} // hand-registered: the favorite's price is refused
             className={`mt-1 inline-flex items-center ${BTN_TEXT}`}
           >
             Abrir na Liga
@@ -113,16 +137,15 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSe
         ) : (
           <div className="mt-4 rounded-2xl bg-surface p-4 text-sm">
             <p className="font-semibold">Sem preço da Liga em {language === 'EN' ? 'inglês' : 'português'}</p>
-            <p className="mt-1 text-muted">Abra a Liga, ache este produto e toque no favorito "Salvar preço".</p>
-            <a
-              href={ligaProductUrl(product)}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => rememberProductTarget(product, language)}
-              className={`mt-1 inline-flex items-center ${BTN_TEXT}`}
-            >
-              Abrir na Liga
-            </a>
+            {accessKey ? (
+              <LigaLinkPicker key={language} product={product} language={language} accessKey={accessKey} onLinked={(linked) => {
+                  setReload((n) => n + 1)
+                  onChanged() // the collection and wallet values change too
+                  onProductChanged?.(linked)
+                }} />
+            ) : (
+              <p className="mt-1 text-muted">Entre com sua chave na aba Coleção para ligar este produto à Liga.</p>
+            )}
           </div>
         )}
       </div>

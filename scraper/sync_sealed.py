@@ -64,7 +64,10 @@ def product_row(product: dict, group: dict, usd: dict[int, float], rate: float, 
 def cut_white(image: bytes, trim: bool = True, max_side: int = 700) -> bytes:
     """Product photo on white -> PNG with the white around it transparent, trimmed to the product.
 
-    - Background: near-white connected to the border (white printed on the box stays).
+    - Background: almost pure white connected to the border (TCGplayer's backdrop is pure white;
+      white cardboard and box faces are a shade darker, so they stay).
+    - Product: solid shapes, so background pixels lying between product pixels on both their row
+      and their column go back to the product (white parts that touch the photo's edge).
     - Hang holes: big, flat, pure-white areas enclosed in the top quarter (blisters) go too.
     - Edges: the light fringe left by the photo's anti-aliasing fades out instead of a white line.
     """
@@ -80,13 +83,19 @@ def cut_white(image: bytes, trim: bool = True, max_side: int = 700) -> bytes:
     whiteness = rgb.min(axis=2)
 
     # 255 = near white, 0 = product. Flood from the border marks the background as 128.
-    mask = Image.fromarray(np.where(whiteness > 232, 255, 0).astype(np.uint8)).copy()  # copy: writable
+    mask = Image.fromarray(np.where(whiteness > 248, 255, 0).astype(np.uint8)).copy()  # copy: writable
     step = max(1, min(w, h) // 40)
     for x, y in [(x, y) for x in range(0, w, step) for y in (0, h - 1)] + [(x, y) for y in range(0, h, step) for x in (0, w - 1)]:
         if mask.getpixel((x, y)) == 255:
             ImageDraw.floodfill(mask, (x, y), 128)
     m = np.asarray(mask).copy()
     background = m == 128
+    product = ~background
+    rows = (np.cumsum(product, 1) > 0) & (np.cumsum(product[:, ::-1], 1)[:, ::-1] > 0)
+    cols = (np.cumsum(product, 0) > 0) & (np.cumsum(product[::-1], 0)[::-1] > 0)
+    inside = background & rows & cols
+    background &= ~inside
+    m[inside] = 0
 
     # Enclosed white in the top quarter: a hang hole when big enough and flat pure white.
     top = int(h * 0.25)

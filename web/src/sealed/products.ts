@@ -13,6 +13,9 @@ export type Product = {
   price_usd: number | null
   price_cents: number | null
   fx_date: string | null
+  /** Registered by hand by the owner (negative id, private). Its typed price never counts. */
+  manual?: boolean
+  typed_price_cents?: number | null
 }
 
 export type SealedFilters = { text: string; kind: string | null; year: string | null }

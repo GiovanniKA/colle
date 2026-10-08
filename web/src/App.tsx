@@ -32,7 +32,7 @@ import { useViewMode } from './search/useViewMode'
 import { NO_FILTERS, type Filters } from './search/filters'
 
 type Detail = { card: CardResult; full: boolean; variant?: Variant } | null
-type MovementForm = { kind: 'buy' | 'sell'; card?: CardResult } | null
+type MovementForm = { kind: 'buy' | 'sell' | 'trade'; card?: CardResult } | null
 
 export default function App() {
   const { state, run, retry, browseLatest } = useSearch()
@@ -88,6 +88,7 @@ export default function App() {
   const [productItems, setProductItems] = useState<ProductItem[]>([])
   const [sealedMoves, setSealedMoves] = useState<Awaited<ReturnType<ReturnType<typeof productsApi>['recent']>>>([])
   const [product, setProduct] = useState<Product | null>(null)
+  const [manualVersion, setManualVersion] = useState(0)
   const accessKey = collection.key
   const loadProducts = useCallback(() => {
     if (accessKey) {
@@ -150,7 +151,7 @@ export default function App() {
     collection.retry()
     if (collection.state.status === 'ready') refreshPrices(collection.state.items.map((i) => i.card_id))
   }
-  const startMovement = (kind: 'buy' | 'sell', card?: CardResult) => {
+  const startMovement = (kind: 'buy' | 'sell' | 'trade', card?: CardResult) => {
     setDetail(null)
     setForm({ kind, card })
     setTab('wallet')
@@ -174,11 +175,11 @@ export default function App() {
           {searchKind === 'cards' ? (
             <Results state={state} viewMode={viewMode} onViewModeChange={setViewMode} onRetry={retry} onSelect={select} prices={priceBook.byCard} filters={filters} onFiltersChange={setFilters} />
           ) : (
-            <SealedScreen onSelect={setProduct} />
+            <SealedScreen onSelect={setProduct} accessKey={accessKey} version={manualVersion} />
           )}
         </main>
       </div>
-      <div hidden={tab !== 'collection'}>
+      <div hidden={tab !== 'collection'} className="mx-auto max-w-2xl">
         <header className="pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-4">
           <h1 className="font-display text-[34px] leading-tight font-bold tracking-tight">Coleção</h1>
         </header>
@@ -196,7 +197,7 @@ export default function App() {
           />
         </main>
       </div>
-      <div hidden={tab !== 'wallet'}>
+      <div hidden={tab !== 'wallet'} className="mx-auto max-w-2xl">
         <header className="pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-4">
           <h1 className="font-display text-[34px] leading-tight font-bold tracking-tight">Carteira</h1>
         </header>
@@ -207,7 +208,7 @@ export default function App() {
               productItems.some((i) => productValue(i)?.source === 'tcgplayer') ||
               (collection.state.status === 'ready' && collection.state.items.some((i) => itemValue(i, priceBook.quotes)?.source === 'tcgplayer'))
             }
-            state={wallet.state} onBuy={() => startMovement('buy')} onSell={() => startMovement('sell')} onRetry={wallet.reload} />
+            state={wallet.state} onBuy={() => startMovement('buy')} onSell={() => startMovement('sell')} onTrade={() => startMovement('trade')} onRetry={wallet.reload} />
         </main>
       </div>
 
@@ -243,14 +244,16 @@ export default function App() {
             onAdd={collection.add}
             onGoToCollection={() => goTo('collection')}
             onSetQuantity={collection.setQuantity}
+            onMove={collection.move}
             onBuy={() => startMovement('buy', detail.card)}
             onSell={() => startMovement('sell', detail.card)}
+            onTrade={() => startMovement('trade', detail.card)}
           />
         </CardFull>
       )}
 
-      {form?.kind === 'buy' && (
-        <BuyForm quotes={priceBook.quotes} onCards={ensurePrices} firstCard={form.card} onSubmit={wallet.recordBuy} onDone={afterMovement} />
+      {(form?.kind === 'buy' || form?.kind === 'trade') && (
+        <BuyForm quotes={priceBook.quotes} onCards={ensurePrices} firstCard={form.card} onSubmit={wallet.recordBuy} onDone={afterMovement} trade={form.kind === 'trade'} />
       )}
       {form?.kind === 'sell' && (
         <SellForm
@@ -270,6 +273,10 @@ export default function App() {
           onChanged={reloadProducts}
           onSetQuantity={setProductQuantity}
           onBack={() => setProduct(null)}
+          onProductChanged={(changed) => {
+            setProduct(changed)
+            setManualVersion((n) => n + 1)
+          }}
         />
       )}
       {ligaProduct && (
@@ -287,7 +294,10 @@ export default function App() {
         <MypCaptureBanner capture={mypCapture} accessKey={collection.key} onSaved={(id) => {
             forgetMypTarget()
             refreshPrices([id])
-          }} onDone={closeLigaCapture} />
+          }} onDone={() => {
+            forgetMypTarget()
+            closeLigaCapture()
+          }} />
       )}
       {ligaCapture && (
         <LigaCaptureBanner

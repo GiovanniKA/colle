@@ -180,6 +180,28 @@ describe('movements SQL (migration 0006)', () => {
       expect(tl.pl).toBe(1500)
     })
 
+    it('records a pure trade (no money): the card received costs what the card given was worth', async () => {
+      await rpc(db, 'transaction_record_buy', [
+        key,
+        { happened_on: '2026-10-01', cash_cents: 1000, split_method: 'equal', acquired: [{ card_id: 'sv03.5-001', variant: 'reverse', condition: 'NM', quantity: 1 }] },
+      ])
+      await rpc(db, 'transaction_record_buy', [
+        key,
+        {
+          happened_on: '2026-10-06',
+          cash_cents: 0,
+          split_method: 'equal',
+          acquired: [{ card_id: 'sv03.5-199', variant: 'holo', condition: 'NM', quantity: 1 }],
+          tradein: [{ card_id: 'sv03.5-001', variant: 'reverse', condition: 'NM', quantity: 1, value_cents: 3000 }],
+        },
+      ])
+      const list = await items(db)
+      expect(list.find((i) => i.card_id === 'sv03.5-199')?.cost_cents).toBe(3000)
+      expect(list.find((i) => i.card_id === 'sv03.5-001')).toBeUndefined()
+      const [tl] = (await db.query<{ pl: number }>("select realized_pl_cents as pl from transaction_lines where role = 'tradein'")).rows
+      expect(tl.pl).toBe(2000)
+    })
+
     it('falls back to equal when a card has a zero-cent price (not just null)', async () => {
       await db.exec(`insert into price_quotes (card_id, variant, source, kind, price_cents) values
         ('sv03.5-199', 'holo', 'liga', 'min', 30000), ('sv03.5-001', 'reverse', 'liga', 'min', 0)`)

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { makeItem } from '../collection/testItems'
 import { makeCard } from '../search/testCards'
@@ -87,5 +87,21 @@ describe('AddToCollection', () => {
   it('explains when the catalog has no versions for the card', () => {
     setup({ card: makeCard({ has_holo: false }) })
     expect(screen.getByText(/não informa as versões/)).toBeInTheDocument()
+  })
+
+  it('edits an owned line: some copies to another condition', async () => {
+    const onMove = vi.fn().mockResolvedValue(undefined)
+    const owned = [makeItem({ id: 'i1', card: reverseCard, card_id: reverseCard.id, variant: 'normal', condition: 'NM', quantity: 3 })]
+    setup({ owned, onMove })
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    const save = screen.getByRole('button', { name: 'Salvar' })
+    expect(save).toBeDisabled() // nothing changed yet
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Nova condição' })).getByRole('radio', { name: 'SP' }))
+    const editStepper = screen.getAllByRole('group', { name: 'Quantidade de Bulbasaur' })[0] // the add form's comes after
+    fireEvent.click(within(editStepper).getByLabelText('Diminuir'))
+    fireEvent.click(within(editStepper).getByLabelText('Diminuir'))
+    fireEvent.click(save)
+    await waitFor(() => expect(onMove).toHaveBeenCalledWith('i1', 1, 'normal', 'SP'))
+    expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull()
   })
 })

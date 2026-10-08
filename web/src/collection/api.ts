@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase'
-import type { CollectionItem, NewItem } from './types'
+import type { Variant } from '../search/versionChips'
+import type { CollectionItem, Condition, NewItem } from './types'
 
 export type RpcClient = Pick<typeof supabase, 'rpc'>
 
@@ -11,6 +12,8 @@ export type CollectionApi = {
   list: (key: string) => Promise<CollectionItem[]>
   add: (key: string, item: NewItem) => Promise<CollectionItem>
   setQuantity: (key: string, id: string, quantity: number) => Promise<CollectionItem | null>
+  /** Moves copies to another version/condition (cost goes along); returns the whole collection. */
+  move: (key: string, id: string, quantity: number, variant: Variant, condition: Condition) => Promise<CollectionItem[]>
 }
 
 export function collectionApi(client: RpcClient = supabase): CollectionApi {
@@ -36,5 +39,7 @@ export function collectionApi(client: RpcClient = supabase): CollectionApi {
       }),
     setQuantity: (key, id, quantity) =>
       call<CollectionItem | null>('collection_set_quantity', { p_key: key, p_id: id, p_quantity: quantity }),
+    move: (key, id, quantity, variant, condition) =>
+      call<CollectionItem[]>('collection_move', { p_key: key, p_id: id, p_quantity: quantity, p_variant: variant, p_condition: condition }),
   }
 }

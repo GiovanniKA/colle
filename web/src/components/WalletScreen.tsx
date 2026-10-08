@@ -18,11 +18,12 @@ type Props = {
   approx?: boolean
   onBuy: () => void
   onSell: () => void
+  onTrade?: () => void
   onRetry: () => void
 }
 
 /** Aba Carteira: lucro (realizado + não realizado), investido/mercado e o histórico. */
-export function WalletScreen({ state, onBuy, onSell, onRetry, sealedMoves = [], approx = false }: Props) {
+export function WalletScreen({ state, onBuy, onSell, onTrade, onRetry, sealedMoves = [], approx = false }: Props) {
   if (state.status === 'idle') return <p className="py-12 text-center text-muted">Entre com sua chave na aba Coleção para ver a carteira.</p>
   if (state.status === 'loading') return <p className="py-12 text-center text-muted" role="status">Carregando a carteira…</p>
   if (state.status === 'error')
@@ -86,13 +87,18 @@ export function WalletScreen({ state, onBuy, onSell, onRetry, sealedMoves = [], 
       )}
       {approx && <p className="-mt-4 mb-6 text-[13px] text-muted">"≈": parte do valor vem do TCGplayer, convertido em reais.</p>}
 
-      <div className="mb-8 grid grid-cols-2 gap-2">
+      <div className={`mb-8 grid gap-2 ${onTrade ? 'grid-cols-3' : 'grid-cols-2'}`}>
         <button type="button" onClick={onBuy} className={`${BTN_PRIMARY} px-3 whitespace-nowrap`}>
-          Registrar compra
+          {onTrade ? 'Compra' : 'Registrar compra'}
         </button>
         <button type="button" onClick={onSell} className={`${BTN_SECONDARY} px-3 whitespace-nowrap`}>
-          Registrar venda
+          {onTrade ? 'Venda' : 'Registrar venda'}
         </button>
+        {onTrade && (
+          <button type="button" onClick={onTrade} className={`${BTN_SECONDARY} px-3 whitespace-nowrap`}>
+            Troca
+          </button>
+        )}
       </div>
 
       <h2 className={`mb-1 ${SECTION_TITLE}`}>Histórico</h2>

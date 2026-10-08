@@ -23,6 +23,7 @@ export function BuyForm({
   firstCard,
   onSubmit,
   onDone,
+  trade = false,
 }: {
   quotes: PriceQuote[]
   /** Loads the prices of the cards added (for the proportional split). */
@@ -30,6 +31,8 @@ export function BuyForm({
   firstCard?: CardResult
   onSubmit: (payload: BuyPayload) => Promise<BuyResult>
   onDone: () => void
+  /** A trade: cards for cards (money only as an optional difference). Same record as a buy. */
+  trade?: boolean
 }) {
   const [happenedOn, setHappenedOn] = useState(todayLocal)
   const [place, setPlace] = useState('')
@@ -80,19 +83,19 @@ export function BuyForm({
     }
   }
 
-  const canSave = acquired.length > 0 && !manualOff && status !== 'saving'
+  const canSave = acquired.length > 0 && (!trade || tradein.length > 0) && !manualOff && status !== 'saving'
 
   return (
-    <FormShell title="Registrar compra" onClose={onDone} onSubmit={submit} canSave={canSave} saving={status === 'saving'} message={status === 'error' ? message : ''}>
+    <FormShell title={trade ? 'Registrar troca' : 'Registrar compra'} onClose={onDone} onSubmit={submit} canSave={canSave} saving={status === 'saving'} message={status === 'error' ? message : ''}>
       <FieldGroup>
         <DateField value={happenedOn} onChange={setHappenedOn} />
         <PlaceField value={place} onChange={setPlace} />
-        <MoneyInput valueCents={cash} onChange={setCash} label="Valor pago" />
+        <MoneyInput valueCents={cash} onChange={setCash} label={trade ? 'Volta que paguei' : 'Valor pago'} />
         <MoneyInput valueCents={freight} onChange={setFreight} label="Frete (entra no custo)" />
       </FieldGroup>
 
       <section>
-        <h3 className={`mb-2 ${SECTION_TITLE}`}>Cartas compradas</h3>
+        <h3 className={`mb-2 ${SECTION_TITLE}`}>{trade ? 'Cartas que recebi' : 'Cartas compradas'}</h3>
         <CardSearchField onPick={(card) => setAcquired((a) => [...a, newLine(card)])} />
         <div className="mt-3 space-y-3">
           {acquired.map((line, i) => (
@@ -121,9 +124,9 @@ export function BuyForm({
         )}
       </section>
 
-      <details className="group rounded-xl bg-surface px-4 py-3">
+      <details open={trade || undefined} className="group rounded-xl bg-surface px-4 py-3">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-          Dei cartas como parte do pagamento
+          {trade ? 'Cartas que dei' : 'Dei cartas como parte do pagamento'}
           <Chevron />
         </summary>
         <div className="mt-2">

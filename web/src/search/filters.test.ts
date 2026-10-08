@@ -43,3 +43,11 @@ describe('search filters', () => {
     expect(activeFilterCount({ ...NO_FILTERS, rarity: 'Rare', pricedOnly: true })).toBe(2)
   })
 })
+
+describe('rarity names', () => {
+  it('are shown in Portuguese, unknown ones as they come', async () => {
+    const { rarityLabel } = await import('./rarity')
+    expect(rarityLabel('Special illustration rare')).toBe('Rara Ilustração Especial')
+    expect(rarityLabel('Brand New Rare')).toBe('Brand New Rare')
+  })
+})

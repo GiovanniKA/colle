@@ -32,6 +32,8 @@ export type ProductMovement = {
   place: string | null
 }
 
+export type LigaProduct = { pcode: number; name: string; language: Language; price_cents: number | null; image_url: string | null; url: string }
+
 export type Purchase = { totalCents: number; happenedOn: string; place: string }
 
 export function productsApi(client: RpcClient = supabase) {
@@ -62,6 +64,18 @@ export function productsApi(client: RpcClient = supabase) {
     movements: (key: string, productId: number) => call<ProductMovement[]>('product_movements_list', { p_key: key, p_product_id: productId }),
     ligaLatest: (key: string, productId: number) =>
       call<{ language: Language; price_cents: number; collected_at: string; url: string | null }[]>('product_liga_latest', { p_key: key, p_product_id: productId }),
+    /** Every Liga price saved for this product (all languages), oldest first: the price chart. */
+    ligaHistory: (key: string, productId: number) =>
+      call<{ language: Language; price_cents: number; collected_at: string }[]>('product_liga_history', { p_key: key, p_product_id: productId }),
+    /** Products the owner registered by hand (kits only sold in Brazil...). */
+    manualList: (key: string) => call<Product[]>('product_manual_list', { p_key: key }),
+    manualCreate: (key: string, name: string, kind: string, year: number | null, typedCents: number | null) =>
+      call<Product>('product_manual_create', { p_key: key, p_name: name, p_kind: kind, p_year: year, p_typed_price_cents: typedCents }),
+    /** Liga products of one shelf and language, to pick which one this product is. */
+    ligaShelf: (key: string, category: number, language: Language) => call<LigaProduct[]>('liga_products_list', { p_key: key, p_category: category, p_language: language }),
+    /** Links this product (in a language) to a Liga product: its price then updates every week. */
+    linkLiga: (key: string, productId: number, language: Language, pcode: number) =>
+      call<{ price_cents: number | null; product: Product }>('product_link_liga', { p_key: key, p_product_id: productId, p_language: language, p_pcode: pcode }),
     captureLiga: (key: string, productId: number, language: Language, priceCents: number, url: string) =>
       call<{ saved: number }>('product_capture_liga', { p_key: key, p_product_id: productId, p_language: language, p_price_cents: priceCents, p_url: url }),
   }
@@ -70,11 +84,16 @@ export function productsApi(client: RpcClient = supabase) {
 /** The Liga shelf for this kind of product (its search is by category, in Portuguese names). */
 const LIGA_CATEGORY: Record<string, number> = {
   ETB: 27, 'ETB Pokémon Center': 27, 'Booster Box': 10, 'Booster Bundle': 28, Blister: 25, Lata: 24,
-  'Build & Battle': 38, "Trainer's Toolkit": 38, Deck: 26, 'Caixa especial': 28,
+  'Build & Battle': 38, "Trainer's Toolkit": 38, Kit: 38, Deck: 26, 'Caixa especial': 28,
+}
+
+/** The Liga shelf (category) where this kind of product is sold. */
+export function ligaCategory(kind: string): number {
+  return LIGA_CATEGORY[kind] ?? 28
 }
 
 export function ligaProductUrl(product: Pick<Product, 'kind'>): string {
-  const categ = LIGA_CATEGORY[product.kind] ?? 28
+  const categ = ligaCategory(product.kind)
   return `https://www.ligapokemon.com.br/?view=cards/search&card=${encodeURIComponent(`categ=${categ} searchprod=1`)}`
 }
 

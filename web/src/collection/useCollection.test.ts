@@ -13,6 +13,7 @@ function fakeApi(overrides: Partial<CollectionApi> = {}): CollectionApi {
     list: vi.fn(async () => [makeItem()]),
     add: vi.fn(async (_key, item) => makeItem({ id: 'new', card_id: item.cardId, quantity: item.quantity })),
     setQuantity: vi.fn(async (_key, id, quantity) => (quantity === 0 ? null : makeItem({ id, quantity }))),
+    move: vi.fn(async (_key, id, quantity, variant, condition) => [makeItem({ id, quantity, variant, condition })]),
     ...overrides,
   }
 }

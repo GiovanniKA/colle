@@ -53,8 +53,18 @@ def set_to_row(set_json: dict) -> dict:
     }
 
 
+# TCGdex gives Black & White era cards no Foil/Reverse; fixed by hand when an owner's card needs it
+# (checked on TCGplayer's printings). Applied on every copy, so the weekly sync keeps them.
+VARIANT_FIXES = {
+    "bw1-71": {"normal": False, "holo": True, "reverse": True},  # Zoroark, Rare Holo
+    "bw4-27": {"normal": False, "holo": True, "reverse": True},  # Articuno, Rare Holo
+    "bw4-41": {"normal": False, "holo": True, "reverse": True},  # Zapdos, Rare Holo
+    "bw8-34": {"normal": False, "holo": True, "reverse": True},  # Manaphy, Rare Holo
+}
+
+
 def card_to_row(card_json: dict) -> dict:
-    variants = card_json.get("variants") or {}
+    variants = {**(card_json.get("variants") or {}), **VARIANT_FIXES.get(card_json["id"], {})}
     local_id = unquote(card_json["localId"])
     return {
         "id": card_json["id"],

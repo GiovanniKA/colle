@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { formatBRL } from '../prices/valuation'
 import { filterProducts, loadProducts, type Product } from '../sealed/products'
-import { displayProductName, displaySetName } from '../sealed/api'
-import { SearchField } from './ui'
+import { displayProductName, displaySetName, productsApi } from '../sealed/api'
+import { ManualProductForm } from './ManualProductForm'
+import { BTN_TEXT, SearchField } from './ui'
 
 const selectClass = 'shrink-0 appearance-none rounded-full bg-fill py-1.5 pr-8 pl-3.5 text-[15px] bg-[length:12px] bg-[right_12px_center] bg-no-repeat'
 const chevron = {
@@ -11,16 +12,24 @@ const chevron = {
 }
 
 /** Sealed products: booster boxes, ETBs, tins... with the TCGplayer price converted (Liga comes later). */
-export function SealedScreen({ onSelect }: { onSelect: (product: Product) => void }) {
-  const [products, setProducts] = useState<Product[] | null>(null)
+export function SealedScreen({ onSelect, accessKey = null, version = 0 }: { onSelect: (product: Product) => void; accessKey?: string | null; version?: number }) {
+  const [catalog, setCatalog] = useState<Product[] | null>(null)
+  const [manual, setManual] = useState<Product[]>([])
+  const [creating, setCreating] = useState(false)
   const [failed, setFailed] = useState(false)
   const [text, setText] = useState('')
   const [kind, setKind] = useState<string | null>(null)
   const [year, setYear] = useState<string | null>(null)
 
   useEffect(() => {
-    loadProducts().then(setProducts, () => setFailed(true))
+    loadProducts().then(setCatalog, () => setFailed(true))
   }, [])
+  // The owner's own products (registered by hand) only come with the personal key.
+  useEffect(() => {
+    if (!accessKey) return setManual([])
+    productsApi().manualList(accessKey).then(setManual, () => setManual([]))
+  }, [accessKey, version])
+  const products = useMemo(() => (catalog ? [...manual, ...catalog] : null), [catalog, manual])
 
   const kinds = useMemo(() => [...new Set((products ?? []).map((p) => p.kind))].sort((a, b) => a.localeCompare(b, 'pt-BR')), [products])
   const years = useMemo(() => [...new Set((products ?? []).map((p) => p.released_on?.slice(0, 4)).filter(Boolean) as string[])].sort().reverse(), [products])
@@ -65,6 +74,26 @@ export function SealedScreen({ onSelect }: { onSelect: (product: Product) => voi
           </ul>
         </section>
       ))}
+      {accessKey && (
+        <div className="mt-8 rounded-2xl bg-surface p-4 text-[15px]">
+          <p className="font-semibold">Não achou o produto?</p>
+          <p className="mt-1 text-muted">Kits de banca e outros produtos só do Brasil podem ser cadastrados à mão.</p>
+          <button type="button" onClick={() => setCreating(true)} className={`mt-1 inline-flex items-center ${BTN_TEXT}`}>
+            Cadastrar à mão
+          </button>
+        </div>
+      )}
+      {creating && accessKey && (
+        <ManualProductForm
+          accessKey={accessKey}
+          onClose={() => setCreating(false)}
+          onCreated={(product) => {
+            setCreating(false)
+            setManual((list) => [product, ...list])
+            onSelect(product)
+          }}
+        />
+      )}
     </div>
   )
 }

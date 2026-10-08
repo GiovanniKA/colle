@@ -3,7 +3,8 @@ import { readAccessKey, saveAccessKey } from './accessKey'
 import { AccessError, collectionApi, type CollectionApi } from './api'
 import { pricesApi as makePricesApi, type PricesApi } from '../prices/api'
 import type { LigaCapture } from '../prices/types'
-import type { CollectionItem, NewItem } from './types'
+import type { Variant } from '../search/versionChips'
+import type { CollectionItem, Condition, NewItem } from './types'
 
 export type CollectionState =
   | { status: 'locked'; keyRejected: boolean }
@@ -124,6 +125,17 @@ export function useCollection(api: CollectionApi = defaultApi, prices: PricesApi
     [api, handleError],
   )
 
+  /** Passes copies to another version/condition (e.g. 1 of 3 NM becomes SP). */
+  const move = useCallback(
+    async (id: string, quantity: number, variant: Variant, condition: Condition) => {
+      const current = latestKey.current
+      if (!current) throw new AccessError('Sem chave')
+      const items = await api.move(current, id, quantity, variant, condition).catch(handleError)
+      if (latestKey.current === current) setState({ status: 'ready', items })
+    },
+    [api, handleError],
+  )
+
   /** Saves the prices read from a Liga card page (the caller refreshes the prices shown). */
   const captureLiga = useCallback(
     async (capture: LigaCapture) => {
@@ -152,7 +164,7 @@ export function useCollection(api: CollectionApi = defaultApi, prices: PricesApi
 
   const retry = useCallback(() => key && load(key), [key, load])
 
-  return { state, pending, key, unlock, add, setQuantity, captureLiga, requestPrice, retry, lock: () => lock(false) }
+  return { state, pending, key, unlock, add, setQuantity, move, captureLiga, requestPrice, retry, lock: () => lock(false) }
 }
 
 /** Replaces the item with the same id, or puts a new one first (newest first, like the database). */

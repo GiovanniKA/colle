@@ -6,6 +6,7 @@ import { variantLabel, type Variant } from '../search/versionChips'
 import type { CardResult } from '../search/types'
 import type { ViewMode } from '../search/useViewMode'
 import { CardRow } from './CardRow'
+import { rarityLabel } from '../search/rarity'
 import { CardTile } from './CardTile'
 import { Skeleton } from './Skeleton'
 
@@ -162,11 +163,14 @@ function FilterBar({ cards, filters, onChange }: { cards: CardResult[]; filters:
       {options.rarities.length > 1 && (
         <select aria-label="Raridade" value={filters.rarity ?? ''} onChange={(e) => set({ rarity: e.target.value || null })} className={selectClass + on(filters.rarity)} style={chevron}>
           <option value="">Toda raridade</option>
-          {options.rarities.map((r) => (
-            <option key={r} value={r}>
-              {r}
-            </option>
-          ))}
+          {options.rarities
+            .map((r) => ({ value: r, label: rarityLabel(r) }))
+            .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'))
+            .map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
         </select>
       )}
       {options.variants.length > 1 && (
