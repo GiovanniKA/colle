@@ -1,6 +1,6 @@
 # Só para o coletor da Liga, que roda no Mac (não no GitHub Actions).
 -r requirements.txt
-playwright
-pillow
-pyobjc-framework-Vision
-numpy
+playwright==1.63.0
+pillow==12.3.0
+pyobjc-framework-Vision==12.2.2
+numpy==2.5.3

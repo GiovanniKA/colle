@@ -45,6 +45,13 @@ describe('wrong-key rate limit (migration 0017)', () => {
     expect(rows.map((r) => r.proname)).toEqual([])
   })
 
+  it('only the app key (anon) runs the functions: signed-in users of Supabase cannot (migration 0031)', async () => {
+    const { rows } = await db.query<{ proname: string }>(`
+      select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')`)
+    expect(rows.map((r) => r.proname)).toEqual([])
+  })
+
   it('refuses read-only calls, where the counter could not be written (migration 0021)', async () => {
     await db.exec('begin read only; set local role anon')
     await expect(db.query('select check_access($1)', ['errada'])).rejects.toThrow('Pedido inválido')

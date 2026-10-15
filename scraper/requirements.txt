@@ -1,8 +1,11 @@
-httpx
-supabase
-python-dotenv
-pytest
-respx
-pytest-asyncio
-pillow
-numpy
+# Versões fixas (vistoria 15/10): o GitHub instala exatamente estas. Para atualizar, troque o número,
+# rode os testes e confira com scraper/.venv/bin/pip-audit.
+
+httpx==0.28.1
+supabase==2.32.0
+python-dotenv==1.2.4
+pytest==9.1.1
+respx==0.23.1
+pytest-asyncio==1.4.0
+pillow==12.3.0
+numpy==2.5.3
