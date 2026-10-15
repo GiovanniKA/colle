@@ -6,7 +6,9 @@ import { WalletScreen } from './components/WalletScreen'
 import { LigaCaptureBanner } from './components/LigaCaptureBanner'
 import { MypCaptureBanner } from './components/MypCaptureBanner'
 import { SealedScreen } from './components/SealedScreen'
-import { ShopScreen } from './components/ShopScreen'
+import { CardShop, ShopScreen } from './components/ShopScreen'
+import { CardWish } from './components/Wishlist'
+import { useWishlist } from './wishlist/api'
 import { BTN_TEXT, Segmented } from './components/ui'
 import { ProductPage } from './components/ProductPage'
 import { LigaProductBanner } from './components/LigaProductBanner'
@@ -92,6 +94,7 @@ export default function App() {
   const [manualVersion, setManualVersion] = useState(0)
   const [showShop, setShowShop] = useState(false)
   const accessKey = collection.key
+  const wishlist = useWishlist(accessKey)
   const loadProducts = useCallback(() => {
     if (accessKey) {
       productsApi().list(accessKey).then(setProductItems, () => {})
@@ -203,6 +206,8 @@ export default function App() {
             onGoToSearch={() => goTo('search')}
             products={productItems}
             onSelectProduct={(item) => setProduct(item.product)}
+            accessKey={accessKey}
+            wishes={wishlist.wishes}
           />
         </main>
       </div>
@@ -258,6 +263,8 @@ export default function App() {
             onSell={() => startMovement('sell', detail.card)}
             onTrade={() => startMovement('trade', detail.card)}
           />
+          {accessKey && collection.state.status === 'ready' && <CardShop accessKey={accessKey} owned={owned} quotes={priceBook.quotes} />}
+          {accessKey && <CardWish card={detail.card} wishes={wishlist.wishes} onSave={wishlist.save} onRemove={wishlist.drop} />}
         </CardFull>
       )}
 

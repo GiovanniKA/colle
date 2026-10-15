@@ -1,11 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { CollectionItem } from '../collection/types'
 import { makeQuote } from '../prices/testQuotes'
 import { makeCard } from '../search/testCards'
 import { shopToken, type PublicShop as Snapshot, type Shop } from '../shop/api'
 import { PublicShop } from './PublicShop'
-import { ShopScreen } from './ShopScreen'
+import { CardShop, ShopScreen } from './ShopScreen'
 
 const api = { get: vi.fn(), setItem: vi.fn(), applyPercent: vi.fn(), setSettings: vi.fn(), publish: vi.fn(), unpublish: vi.fn(), open: vi.fn() }
 vi.mock('../shop/api', async (original) => ({ ...(await original<typeof import('../shop/api')>()), shopApi: () => api }))
@@ -83,5 +83,37 @@ describe('ShopScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: /Pôr toda a coleção/ }))
     await waitFor(() => expect(api.applyPercent).toHaveBeenCalledWith('k', 80, true))
     expect(await screen.findByText('1 item a 80% da Liga.')).toBeInTheDocument()
+  })
+
+  it('sums what is for sale and counts the "a combinar" items', async () => {
+    const item = (id: string, final_cents: number | null, quantity: number) =>
+      ({ id, kind: 'card', collection_item_id: id, product_item_id: null, name: id, set_name: '151', owned: 3, quantity, price_mode: final_cents == null ? 'ask' : 'fixed', price_cents: final_cents, percent: null, liga_cents: null, final_cents, image_url: null }) as const
+    api.get.mockResolvedValue({ ...empty, items: [item('c1', 1000, 2), item('c2', 500, 1), item('c3', null, 1)] })
+    const cards = ['c1', 'c2', 'c3'].map((id) => ({ ...owned[0], id }))
+    render(<ShopScreen accessKey="k" cards={cards} products={[]} quotes={[]} onClose={vi.fn()} />)
+    expect((await screen.findByText(/À venda/)).textContent).toMatch(/^À venda: R\$\s25,00 · 1 a combinar$/)
+  })
+})
+
+describe('CardShop (on the card screen)', () => {
+  const card = makeCard({ name: 'Charizard ex', set_name: '151', local_id: '199' })
+  const owned = [{ id: 'c1', card_id: card.id, variant: 'holo', condition: 'NM', quantity: 3, card } as CollectionItem]
+
+  it('puts an owned copy in the shop right from the card, then shows it there', async () => {
+    api.get.mockResolvedValue({ description: '', show_liga: false, items: [], link: null })
+    api.setItem.mockResolvedValue({ id: 's1', kind: 'card', collection_item_id: 'c1', product_item_id: null, name: 'Charizard ex', set_name: '151', owned: 3, quantity: 2, price_mode: 'fixed', price_cents: 50000, percent: null, liga_cents: null, final_cents: 50000, image_url: null })
+    render(<CardShop accessKey="k" owned={owned} quotes={[]} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Pôr na lojinha' }))
+    const editor = within(screen.getByRole('alertdialog'))
+    fireEvent.click(editor.getByRole('radio', { name: 'A combinar' }))
+    fireEvent.click(editor.getByRole('button', { name: 'Pôr na lojinha' }))
+    await waitFor(() => expect(api.setItem).toHaveBeenCalledWith('k', 'card', 'c1', 3, { mode: 'ask', cents: undefined, percent: undefined }))
+    expect((await screen.findByText(/2 de 3/)).textContent).toMatch(/^2 de 3 · R\$\s500,00$/)
+    expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument()
+  })
+
+  it('shows nothing without copies', () => {
+    const { container } = render(<CardShop accessKey="k" owned={[]} quotes={[]} />)
+    expect(container).toBeEmptyDOMElement()
   })
 })

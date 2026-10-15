@@ -33,9 +33,10 @@ export function latestLigaByCondition(quotes: PriceQuote[], cardId: string): Pri
 }
 
 /**
- * Liga value of a copy (same rule as _liga_value in SQL): the lowest store offer in the same
- * condition or better, from the card's latest collection. Never collected by condition: the
- * version summary (lowest of all offers). Collected, but nothing that good: null.
+ * Liga value of a copy (same rule as _liga_pick in SQL, owner's rule of 08/10): the lowest store
+ * offer in the copy's own condition; with none, in the next WORSE condition that has one (NM → SP →
+ * MP → HP → D), never a better one. From the card's latest collection. Never collected by condition:
+ * the version summary (lowest of all offers). The quote says which condition it came from.
  */
 export function ligaValue(quotes: PriceQuote[], cardId: string, variant: string, condition: PriceCondition | null): PriceQuote | null {
   if (condition) {
@@ -43,16 +44,25 @@ export function ligaValue(quotes: PriceQuote[], cardId: string, variant: string,
     if (latest.length) {
       return (
         latest
-          .filter((q) => q.variant === variant && rank(q.condition!) <= rank(condition))
-          .sort((a, b) => a.price_cents - b.price_cents)[0] ?? null
+          .filter((q) => q.variant === variant && rank(q.condition!) >= rank(condition))
+          .sort((a, b) => rank(a.condition!) - rank(b.condition!) || a.price_cents - b.price_cents)[0] ?? null
       )
     }
   }
   return quotes.find((q) => q.card_id === cardId && q.variant === variant && q.source === 'liga' && q.kind === 'min' && !q.condition) ?? null
 }
 
+/** ", preço de D" when the value came from a worse condition than the copy's (nothing sold in its own). */
+export function conditionNote(quote: PriceQuote | null, condition: string | null): string {
+  return quote?.condition && condition && quote.condition !== condition ? `, preço de ${quote.condition}` : ''
+}
+
 function valueOf(quotes: PriceQuote[], cardId: string, variant: string, condition: PriceCondition | null): PriceQuote | null {
+  // MYP (kept in NM) and TCGplayer (market, good condition) only for NM copies: never a better
+  // condition's price for a worse copy. The manual price counts always (same as _best_price in SQL).
+  const goodCopy = !condition || rank(condition) <= rank('NM')
   for (const rule of VALUE_RULES) {
+    if (!goodCopy && (rule.source === 'mypcards' || rule.source === 'tcgplayer')) continue
     const quote =
       rule.source === 'liga'
         ? ligaValue(quotes, cardId, variant, condition)

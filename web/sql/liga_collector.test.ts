@@ -50,15 +50,26 @@ describe('Liga collector SQL (migration 0007)', () => {
         ('sv03.5-001', 'reverse', 'tcgplayer', 'market', null, 777, now())`)
     })
 
-    it('is the lowest offer in the same condition or better', async () => {
+    it('is the lowest offer in the same condition, else in the next worse one, never a better one (migration 0027)', async () => {
       expect(await best(db, 'sv03.5-001', 'normal', 'NM')).toBe(300)
-      expect(await best(db, 'sv03.5-001', 'normal', 'MP')).toBe(300) // SP 400, NM 300: lowest at MP or better
+      expect(await best(db, 'sv03.5-001', 'normal', 'SP')).toBe(400) // its own condition, though NM is cheaper
+      expect(await best(db, 'sv03.5-001', 'normal', 'MP')).toBe(100) // no MP nor HP: the D price
       expect(await best(db, 'sv03.5-001', 'normal', 'D')).toBe(100)
+      const [pick] = (await db.query<{ condition: string }>("select (_liga_pick('sv03.5-001', 'normal', 'MP')).condition")).rows
+      expect(pick.condition).toBe('D')
     })
 
-    it('falls to the next source when the Liga has nothing that good', async () => {
-      expect(await best(db, 'sv03.5-001', 'reverse', 'NM')).toBe(777)
+    it('goes down to a worse condition before the next source', async () => {
+      expect(await best(db, 'sv03.5-001', 'reverse', 'NM')).toBe(80) // only D sells: worse, so it counts
       expect(await best(db, 'sv03.5-001', 'reverse', 'D')).toBe(80)
+      await db.exec("insert into price_quotes (card_id, variant, source, kind, condition, price_cents, collected_at) values ('sv03.5-001', 'holo', 'liga', 'min', 'NM', 5000, now())")
+      await db.exec("update cards set has_holo = true where id = 'sv03.5-001'")
+      expect(await best(db, 'sv03.5-001', 'holo', 'SP')).toBeNull() // only NM sells: better, never used
+      // TCGplayer (and MYP) are good-condition prices: NM copies only (migration 0028)
+      await db.exec("insert into price_quotes (card_id, variant, source, kind, price_cents) values ('sv03.5-001', 'holo', 'tcgplayer', 'market', 9000)")
+      expect(await best(db, 'sv03.5-001', 'holo', 'SP')).toBeNull()
+      await db.exec("update price_quotes set price_cents = 9000 where card_id = 'sv03.5-001' and variant = 'holo' and source = 'liga'")
+      expect(await best(db, 'sv03.5-001', 'holo', 'NM')).toBe(9000)
     })
 
     it('uses the version summary when there is no per-condition collection', async () => {
@@ -77,7 +88,7 @@ describe('Liga collector SQL (migration 0007)', () => {
         ('sv03.5-001', 'normal', 'D', 1, 0, 0),
         ('sv03.5-001', 'reverse', 'NM', 1, 0, 0)`)
       const summary = await rpc<{ market_cents: number; unrealized_cents: number; without_price: number }>(db, 'wallet_summary', [key])
-      expect(summary.market_cents).toBe(2 * 300 + 100 + 777)
+      expect(summary.market_cents).toBe(2 * 300 + 100 + 80)
       expect(summary.unrealized_cents).toBe(2 * 300 - 500)
       expect(summary.without_price).toBe(0)
     })

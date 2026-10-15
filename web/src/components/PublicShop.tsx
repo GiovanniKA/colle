@@ -92,7 +92,12 @@ function Item({ item }: { item: PublicItem }) {
         {item.quantity > 1 ? ` · ${item.quantity} un.` : ''}
       </p>
       <p className="mt-0.5 font-semibold text-accent">{item.price_cents != null ? formatBRL(item.price_cents) : 'A combinar'}</p>
-      {item.liga_cents != null && <p className="text-xs text-muted">Liga {formatBRL(item.liga_cents)}</p>}
+      {item.liga_cents != null && (
+        <p className="text-xs text-muted">
+          Liga {formatBRL(item.liga_cents)}
+          {item.liga_condition ? ` (preço de ${item.liga_condition})` : ''}
+        </p>
+      )}
     </div>
   )
 }

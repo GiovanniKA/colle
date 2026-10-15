@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeItem } from '../collection/testItems'
 import { makeQuote } from './testQuotes'
-import { bestPriceCents, formatBRL, headlinePrice, itemValue, ligaValue, shortPrice, totalsBySource, versionPrices } from './valuation'
+import { conditionNote, bestPriceCents, formatBRL, headlinePrice, itemValue, ligaValue, shortPrice, totalsBySource, versionPrices } from './valuation'
 
 const converted = makeQuote({
   source: 'tcgplayer',
@@ -40,15 +40,22 @@ describe('Liga value by condition', () => {
     makeQuote({ condition, price_cents: cents, collected_at: at, variant })
   const quotes = [liga('NM', 50, before), liga('M', 900), liga('NM', 300), liga('SP', 400), liga('D', 100), liga(null, 100), liga('D', 80, now, 'reverse')]
 
-  it('is the lowest offer in the same condition or better, from the latest collection', () => {
+  it('is the lowest offer in the same condition, else the next worse one, never a better one', () => {
     expect(ligaValue(quotes, 'sv03.5-199', 'holo', 'NM')?.price_cents).toBe(300)
+    expect(ligaValue(quotes, 'sv03.5-199', 'holo', 'SP')?.price_cents).toBe(400) // its own, though NM is cheaper
     expect(ligaValue(quotes, 'sv03.5-199', 'holo', 'D')?.price_cents).toBe(100)
+    const mp = ligaValue(quotes, 'sv03.5-199', 'holo', 'MP')
+    expect([mp?.price_cents, conditionNote(mp, 'MP')]).toEqual([100, ', preço de D'])
+    expect(conditionNote(mp, 'D')).toBe('')
   })
 
-  it('has no Liga value when nothing is that good, so the next source counts', () => {
-    expect(ligaValue(quotes, 'sv03.5-199', 'reverse', 'NM')).toBeNull()
-    const withConverted = [...quotes, { ...converted, variant: 'reverse' as const }]
-    expect(itemValue(makeItem({ variant: 'reverse' }), withConverted)?.source).toBe('tcgplayer')
+  it('goes down to a worse condition, and with only better ones the next source counts', () => {
+    expect(ligaValue(quotes, 'sv03.5-199', 'reverse', 'NM')?.price_cents).toBe(80) // only D sells
+    const onlyNM = [liga('NM', 5000, now, 'reverse'), { ...converted, variant: 'reverse' as const }]
+    expect(ligaValue(onlyNM, 'sv03.5-199', 'reverse', 'SP')).toBeNull()
+    expect(itemValue(makeItem({ variant: 'reverse', condition: 'NM' }), onlyNM)?.source).toBe('liga')
+    expect(itemValue(makeItem({ variant: 'reverse', condition: 'SP' }), onlyNM)).toBeNull() // TCGplayer is a good-condition price
+    expect(itemValue(makeItem({ variant: 'reverse', condition: 'NM' }), [{ ...converted, variant: 'reverse' as const }])?.source).toBe('tcgplayer')
   })
 
   it('uses the summary when the card was never collected by condition, and for the buy split', () => {
@@ -57,7 +64,7 @@ describe('Liga value by condition', () => {
   })
 
   it('values each collection line by its condition', () => {
-    expect(itemValue(makeItem({ condition: 'SP' }), quotes)?.price_cents).toBe(300)
+    expect(itemValue(makeItem({ condition: 'SP' }), quotes)?.price_cents).toBe(400)
   })
 })
 

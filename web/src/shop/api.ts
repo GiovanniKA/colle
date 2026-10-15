@@ -25,6 +25,8 @@ export type ShopItem = {
   price_cents: number | null
   percent: number | null
   liga_cents: number | null
+  /** Condition the Liga price came from, when worse than the copy's (nothing sold in its own). */
+  liga_condition?: string | null
   /** The price the link shows: fixed, or the % of the Liga in whole reais; null = "a combinar". */
   final_cents: number | null
   image_url: string | null
@@ -43,6 +45,7 @@ export type Shop = {
 export type PublicItem = Pick<ShopItem, 'kind' | 'name' | 'set_name' | 'number' | 'variant' | 'condition' | 'language' | 'kind_name' | 'quantity' | 'image_url' | 'fallback_image_small' | 'fallback_image_large'> & {
   price_cents?: number
   liga_cents?: number
+  liga_condition?: string
 }
 export type PublicShop = { description: string; priced_at: string; expires_at: string; items: PublicItem[] }
 

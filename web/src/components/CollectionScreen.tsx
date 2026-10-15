@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import type { CollectionItem } from '../collection/types'
 import { collectionTotals, type CollectionState } from '../collection/useCollection'
 import type { PriceQuote } from '../prices/types'
-import { formatBRL, itemValue, shortPrice, SOURCE_LABELS, totalsBySource } from '../prices/valuation'
+import { conditionNote, formatBRL, itemValue, shortPrice, SOURCE_LABELS, totalsBySource } from '../prices/valuation'
 import { formatNumber } from '../search/groupBySet'
 import type { CardResult } from '../search/types'
 import { type Variant, versionPrefix } from '../search/versionChips'
@@ -10,6 +10,9 @@ import { CardImage } from './CardImage'
 import { AppearancePicker } from './AppearancePicker'
 import { displayProductName, productValue, type ProductItem } from '../sealed/api'
 import { LigaSetup } from './LigaSetup'
+import { PriceMoves } from './PriceMoves'
+import { WishAlert, WishlistSection } from './Wishlist'
+import type { Wish } from '../wishlist/api'
 import { Approx } from './Approx'
 import { BTN_PRIMARY, BTN_SECONDARY, BTN_TEXT, ROW, SECTION_TITLE } from './ui'
 
@@ -23,10 +26,13 @@ type Props = {
   onGoToSearch: () => void
   products?: ProductItem[]
   onSelectProduct?: (item: ProductItem) => void
+  /** The personal key, for the "Mudou muito na Liga" list. */
+  accessKey?: string | null
+  wishes?: Wish[]
 }
 
 /** Everything owned, like a portfolio: one total on top (same as the wallet), then cards and sealed. */
-export function CollectionScreen({ state, quotes, onUnlock, onRetry, onLock, onSelect, onGoToSearch, products = [], onSelectProduct }: Props) {
+export function CollectionScreen({ state, quotes, onUnlock, onRetry, onLock, onSelect, onGoToSearch, products = [], onSelectProduct, accessKey, wishes = [] }: Props) {
   switch (state.status) {
     case 'locked':
       return <KeyForm rejected={state.keyRejected} onUnlock={onUnlock} />
@@ -93,6 +99,8 @@ export function CollectionScreen({ state, quotes, onUnlock, onRetry, onLock, onS
         </div>
       )}
 
+      <WishAlert wishes={wishes} />
+      {accessKey && state.items.length > 0 && <PriceMoves accessKey={accessKey} items={state.items} onSelect={onSelect} />}
       {empty ? (
         <div className="py-12 text-center">
           <p className="text-[17px] font-semibold">Sua coleção começa aqui</p>
@@ -129,6 +137,7 @@ export function CollectionScreen({ state, quotes, onUnlock, onRetry, onLock, onS
           )}
         </>
       )}
+      <WishlistSection wishes={wishes} onSelect={onSelect} />
       <LigaSetup />
       <AppearancePicker />
       <div className="mt-8 border-t border-border pt-4">
@@ -216,6 +225,7 @@ function CollectionRow({ item, price, onSelect }: { item: CollectionItem; price:
             <span className="block text-xs text-muted">
               {item.quantity > 1 ? 'cada, ' : ''}
               {SOURCE_LABELS[price.source]}
+              {conditionNote(price, item.condition)}
             </span>
           </span>
         )}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CollectionItem } from '../collection/types'
 import type { PriceQuote } from '../prices/types'
-import { formatBRL, itemValue, shortPrice, SOURCE_LABELS } from '../prices/valuation'
+import { conditionNote, formatBRL, itemValue, shortPrice, SOURCE_LABELS } from '../prices/valuation'
 import { displayProductName, type ProductItem } from '../sealed/api'
 import { versionPrefix } from '../search/versionChips'
 import { shopApi, shopUrl, type PriceMode, type Shop, type ShopItem, type ShopKind } from '../shop/api'
@@ -28,6 +28,25 @@ const MODES: { value: PriceMode; label: string }[] = [
 ]
 const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
+/** A card line of the collection as the shop lists it. */
+function ownedCard(i: CollectionItem, quotes: PriceQuote[]): Owned {
+  return {
+    kind: 'card', id: i.id, name: i.card.name, owned: i.quantity,
+    detail: `${i.card.set_name} #${i.card.local_id} · ${versionPrefix(i.card, i.variant)}${i.condition}`,
+    art: <CardImage card={i.card} alt="" quality="low" className="w-10 shrink-0" />,
+    value: priceLabel(itemValue(i, quotes), i.condition),
+  }
+}
+
+const shopItemOf = (items: ShopItem[], o: Pick<Owned, 'kind' | 'id'>) =>
+  items.find((s) => (o.kind === 'card' ? s.collection_item_id : s.product_item_id) === o.id)
+
+/** The items with this one as saved (null = taken out): no second trip to reload the shop. */
+const withSaved = (items: ShopItem[], o: Owned, saved: ShopItem | null) => [...items.filter((s) => s !== shopItemOf(items, o)), ...(saved ? [saved] : [])]
+
+/** What the link shows for an item: the price, or why it is "a combinar". */
+const shopPrice = (s: ShopItem) => (s.final_cents != null ? formatBRL(s.final_cents) : s.price_mode === 'percent' ? 'Sem Liga: a combinar' : 'A combinar')
+
 function readToken() {
   try {
     return localStorage.getItem(TOKEN_KEY)
@@ -48,12 +67,7 @@ export function ShopScreen({ accessKey, cards, products, quotes, onClose }: Prop
   }, [accessKey])
 
   const owned: Owned[] = [
-    ...cards.map((i) => ({
-      kind: 'card' as const, id: i.id, name: i.card.name, owned: i.quantity,
-      detail: `${i.card.set_name} #${i.card.local_id} · ${versionPrefix(i.card, i.variant)}${i.condition}`,
-      art: <CardImage card={i.card} alt="" quality="low" className="w-10 shrink-0" />,
-      value: priceLabel(itemValue(i, quotes)),
-    })),
+    ...cards.map((i) => ownedCard(i, quotes)),
     ...products.map((i) => ({
       kind: 'product' as const, id: i.id, name: displayProductName(i.product.name), owned: i.quantity,
       detail: `${i.product.kind} · ${i.language === 'PT' ? 'Português' : 'Inglês'}`,
@@ -61,7 +75,7 @@ export function ShopScreen({ accessKey, cards, products, quotes, onClose }: Prop
       value: i.liga ? `Liga ${formatBRL(i.liga.price_cents)}` : null,
     })),
   ]
-  const inShop = (o: Owned) => shop?.items.find((s) => (o.kind === 'card' ? s.collection_item_id : s.product_item_id) === o.id)
+  const inShop = (o: Owned) => (shop ? shopItemOf(shop.items, o) : undefined)
   const listed = owned.filter(inShop)
   const rest = owned.filter((o) => !inShop(o))
 
@@ -96,7 +110,11 @@ export function ShopScreen({ accessKey, cards, products, quotes, onClose }: Prop
               <h3 id="listed-title" className={SECTION_TITLE}>
                 Na lojinha{listed.length ? `: ${listed.length}` : ''}
               </h3>
-              {listed.length === 0 && <p className="mt-1 text-muted">Toque num item da sua coleção, abaixo, para pôr na lojinha.</p>}
+              {listed.length === 0 ? (
+                <p className="mt-1 text-muted">Toque num item da sua coleção, abaixo, para pôr na lojinha.</p>
+              ) : (
+                <ShopTotal items={shop.items} />
+              )}
               <ul className="mt-1">
                 {listed.map((o) => (
                   <OwnedRow key={o.id} item={o} shopItem={inShop(o)} onClick={() => setEditing(o)} />
@@ -126,8 +144,7 @@ export function ShopScreen({ accessKey, cards, products, quotes, onClose }: Prop
           onClose={() => setEditing(null)}
           onSave={async (quantity, mode, cents, percent) => {
             const saved = await api.setItem(accessKey, editing.kind, editing.id, quantity, { mode, cents, percent })
-            // The answer is the item as saved (null = taken out): no second trip to reload the shop.
-            setShop((s) => s && { ...s, items: [...s.items.filter((i) => (editing.kind === 'card' ? i.collection_item_id : i.product_item_id) !== editing.id), ...(saved ? [saved] : [])] })
+            setShop((s) => s && { ...s, items: withSaved(s.items, editing, saved) })
             setEditing(null)
           }}
         />
@@ -136,8 +153,77 @@ export function ShopScreen({ accessKey, cards, products, quotes, onClose }: Prop
   )
 }
 
+/** "À venda: R$ 250,00 · 2 a combinar" (the price of the copies put up, as the link would show it). */
+function ShopTotal({ items }: { items: ShopItem[] }) {
+  const total = items.reduce((sum, s) => sum + (s.final_cents ?? 0) * s.quantity, 0)
+  const ask = items.filter((s) => s.final_cents == null).length
+  return (
+    <p className="mt-1 text-[15px] text-muted">
+      À venda: <span className="font-semibold text-text">{formatBRL(total)}</span>
+      {ask ? ` · ${ask} a combinar` : ''}
+    </p>
+  )
+}
+
+/** "Lojinha" on the card screen: each owned copy, in the shop or not, with the same editor as the shop screen. */
+export function CardShop({ accessKey, owned, quotes }: { accessKey: string; owned: CollectionItem[]; quotes: PriceQuote[] }) {
+  const [items, setItems] = useState<ShopItem[] | null>(null)
+  const [editing, setEditing] = useState<Owned | null>(null)
+
+  useEffect(() => {
+    shopApi().get(accessKey).then((s) => setItems(s.items), () => setItems(null))
+  }, [accessKey])
+
+  if (!owned.length || !items) return null
+  return (
+    <section className="mt-8" aria-labelledby="card-shop-title">
+      <h3 id="card-shop-title" className={SECTION_TITLE}>
+        Lojinha
+      </h3>
+      <ul className="mt-1">
+        {owned.map((i) => {
+          const o = ownedCard(i, quotes)
+          const s = shopItemOf(items, o)
+          return (
+            <li key={i.id} className={ROW}>
+              <span className="min-w-0 flex-1">
+                <span className="block">{versionPrefix(i.card, i.variant) + i.condition}</span>
+                <span className="block text-sm text-muted">
+                  {s ? (
+                    <>
+                      {s.quantity} de {i.quantity} · <span className="font-semibold text-accent">{shopPrice(s)}</span>
+                    </>
+                  ) : (
+                    'Fora da lojinha'
+                  )}
+                </span>
+              </span>
+              <button type="button" onClick={() => setEditing(o)} className={BTN_TEXT}>
+                {s ? 'Editar' : 'Pôr na lojinha'}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      {editing && (
+        <ItemEditor
+          key={editing.id}
+          item={editing}
+          current={shopItemOf(items, editing)}
+          onClose={() => setEditing(null)}
+          onSave={async (quantity, mode, cents, percent) => {
+            const saved = await shopApi().setItem(accessKey, editing.kind, editing.id, quantity, { mode, cents, percent })
+            setItems((list) => list && withSaved(list, editing, saved))
+            setEditing(null)
+          }}
+        />
+      )}
+    </section>
+  )
+}
+
 function OwnedRow({ item, shopItem, onClick }: { item: Owned; shopItem?: ShopItem; onClick: () => void }) {
-  const price = shopItem && (shopItem.final_cents != null ? formatBRL(shopItem.final_cents) : shopItem.price_mode === 'percent' ? 'Sem Liga: a combinar' : 'A combinar')
+  const price = shopItem && shopPrice(shopItem)
   return (
     <li className={ROW}>
       <button type="button" onClick={onClick} className="flex w-full items-center gap-3 text-left">
@@ -222,7 +308,7 @@ function ItemEditor({ item, current, onClose, onSave }: {
         {mode === 'percent' && (
           <p className="mt-1 text-sm">
             {current?.liga_cents != null
-              ? `Liga hoje: ${formatBRL(current.liga_cents)} → ${formatBRL(Math.round((current.liga_cents * percent) / 10000) * 100)}`
+              ? `Liga hoje: ${formatBRL(current.liga_cents)}${current.liga_condition && current.liga_condition !== current.condition ? ` (preço de ${current.liga_condition})` : ''} → ${formatBRL(Math.round((current.liga_cents * percent) / 10000) * 100)}`
               : 'Calculado sobre o menor preço da Liga ao gerar o link. Sem preço da Liga, fica "a combinar".'}
           </p>
         )}
@@ -361,9 +447,10 @@ function LinkBox({ accessKey, shop, onChanged }: { accessKey: string; shop: Shop
 }
 
 /** "Liga R$ 12,00", or the source it came from when the Liga has none. */
-function priceLabel(quote: PriceQuote | null): string | null {
+function priceLabel(quote: PriceQuote | null, condition: string): string | null {
   if (!quote) return null
-  return quote.source === 'liga' ? `Liga ${formatBRL(quote.price_cents)}` : `${SOURCE_LABELS[quote.source]} ${shortPrice(quote)}`
+  const note = conditionNote(quote, condition) ? ` (preço de ${quote.condition})` : ''
+  return quote.source === 'liga' ? `Liga ${formatBRL(quote.price_cents)}${note}` : `${SOURCE_LABELS[quote.source]} ${shortPrice(quote)}`
 }
 
 /** One % of the Liga for many items at once: those already in the shop, or the whole collection. */
