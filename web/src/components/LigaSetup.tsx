@@ -23,12 +23,12 @@ export function LigaSetup() {
   }
 
   return (
-    <details className="group mt-8 rounded-2xl bg-surface px-4 py-3">
-      <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 text-[17px] [&::-webkit-details-marker]:hidden">
+    <details className="group mt-8 rounded-card bg-surface px-4 py-3">
+      <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 text-body [&::-webkit-details-marker]:hidden">
         Favorito "Salvar preço"
         <Chevron />
       </summary>
-      <div className="mt-2 space-y-2 text-[15px] text-muted">
+      <div className="mt-2 space-y-2 text-subhead text-muted">
         <p>
           A Liga não deixa robôs lerem os preços, então eles vêm pelo seu navegador: abra a página da carta (ou do lacrado) na
           Liga e toque no favorito <strong className="text-text">Salvar preço</strong>. Ele traz o menor preço das lojas.

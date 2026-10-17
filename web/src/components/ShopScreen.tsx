@@ -85,7 +85,7 @@ export function ShopScreen({ accessKey, cards, products, quotes, onClose }: Prop
     <div role="dialog" aria-modal="true" aria-label="Lojinha" className="fixed inset-0 z-40 overflow-y-auto bg-bg">
       <div className="mx-auto max-w-xl px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-24">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-[34px] leading-tight font-bold tracking-tight">Lojinha</h2>
+          <h2 className="font-display text-large-title font-bold">Lojinha</h2>
           <button type="button" onClick={onClose} className={BTN_TEXT}>
             Fechar
           </button>
@@ -158,7 +158,7 @@ function ShopTotal({ items }: { items: ShopItem[] }) {
   const total = items.reduce((sum, s) => sum + (s.final_cents ?? 0) * s.quantity, 0)
   const ask = items.filter((s) => s.final_cents == null).length
   return (
-    <p className="mt-1 text-[15px] text-muted">
+    <p className="mt-1 text-subhead text-muted">
       À venda: <span className="font-semibold text-text">{formatBRL(total)}</span>
       {ask ? ` · ${ask} a combinar` : ''}
     </p>
@@ -188,7 +188,7 @@ export function CardShop({ accessKey, owned, quotes }: { accessKey: string; owne
             <li key={i.id} className={ROW}>
               <span className="min-w-0 flex-1">
                 <span className="block">{versionPrefix(i.card, i.variant) + i.condition}</span>
-                <span className="block text-sm text-muted">
+                <span className="block text-footnote text-muted">
                   {s ? (
                     <>
                       {s.quantity} de {i.quantity} · <span className="font-semibold text-accent">{shopPrice(s)}</span>
@@ -230,16 +230,16 @@ function OwnedRow({ item, shopItem, onClick }: { item: Owned; shopItem?: ShopIte
         {item.art}
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{item.name}</span>
-          <span className="block truncate text-sm text-muted">{item.detail}</span>
-          {item.value && <span className="block text-sm text-muted">{item.value} cada</span>}
+          <span className="block truncate text-subhead text-muted">{item.detail}</span>
+          {item.value && <span className="block text-footnote text-muted">{item.value} cada</span>}
           {shopItem && (
-            <span className="block text-sm">
+            <span className="block text-footnote">
               {shopItem.quantity} de {item.owned} · <span className="font-semibold text-accent">{price}</span>
               {shopItem.price_mode === 'percent' ? ` (${shopItem.percent}% da Liga)` : ''}
             </span>
           )}
         </span>
-        <span className="text-sm text-muted">{shopItem ? 'Editar' : `${item.owned} un.`}</span>
+        <span className="text-footnote text-muted">{shopItem ? 'Editar' : `${item.owned} un.`}</span>
       </button>
     </li>
   )
@@ -298,7 +298,7 @@ function ItemEditor({ item, current, onClose, onSave }: {
                   value={percent || ''}
                   onChange={(e) => setPercent(Number(e.target.value.replace(/\D/g, '').slice(0, 3)))}
                   aria-label="Porcentagem da Liga"
-                  className="w-14 bg-transparent text-right text-base font-semibold outline-none"
+                  className="w-14 bg-transparent text-right text-callout font-semibold outline-none"
                 />
                 %
               </span>
@@ -306,20 +306,20 @@ function ItemEditor({ item, current, onClose, onSave }: {
           </FieldGroup>
         )}
         {mode === 'percent' && (
-          <p className="mt-1 text-sm">
+          <p className="mt-1 text-footnote">
             {current?.liga_cents != null
               ? `Liga hoje: ${formatBRL(current.liga_cents)}${current.liga_condition && current.liga_condition !== current.condition ? ` (preço de ${current.liga_condition})` : ''} → ${formatBRL(Math.round((current.liga_cents * percent) / 10000) * 100)}`
               : 'Calculado sobre o menor preço da Liga ao gerar o link. Sem preço da Liga, fica "a combinar".'}
           </p>
         )}
-        {mode === 'ask' && <p className="text-sm">Aparece como "A combinar".</p>}
+        {mode === 'ask' && <p className="text-footnote">Aparece como "A combinar".</p>}
       </div>
       {current && (
         <button type="button" onClick={() => save(0)} className={`mt-2 ${BTN_TEXT} text-loss`}>
           Tirar da lojinha
         </button>
       )}
-      <p aria-live="polite" className="mt-1 text-sm">
+      <p aria-live="polite" className="mt-1 text-footnote">
         {status === 'error' && 'Não deu para salvar. Tente de novo.'}
       </p>
     </BottomPrompt>
@@ -344,7 +344,7 @@ function AdText({ accessKey, shop, onSaved }: { accessKey: string; shop: Shop; o
         onBlur={() => text !== shop.description && save(text, showLiga)}
         placeholder="Ex.: Aceito troca e venda. Entrego em São Paulo."
         aria-label="Texto do anúncio"
-        className="mt-2 w-full rounded-xl bg-surface p-3 text-base outline-none placeholder:text-muted"
+        className="mt-2 w-full rounded-group bg-surface p-3 text-callout outline-none placeholder:text-muted"
       />
       <label className="mt-2 flex min-h-11 items-center justify-between gap-3">
         <span>Mostrar o preço da Liga ao lado</span>
@@ -402,11 +402,11 @@ function LinkBox({ accessKey, shop, onChanged }: { accessKey: string; shop: Shop
   }
 
   return (
-    <div className="mt-4 rounded-2xl bg-surface p-4">
+    <div className="mt-4 rounded-card bg-surface p-4">
       {shop.link ? (
         <>
           <p className="font-semibold">Link ativo até {when(shop.link.expires_at)}</p>
-          <p className="mt-1 text-sm text-muted">Mostra a lojinha como estava em {when(shop.link.created_at)}. Mudou algo? Gere de novo (o link antigo para).</p>
+          <p className="mt-1 text-footnote text-muted">Mostra a lojinha como estava em {when(shop.link.created_at)}. Mudou algo? Gere de novo (o link antigo para).</p>
           {url ? (
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" onClick={share} className={BTN_PRIMARY}>
@@ -417,7 +417,7 @@ function LinkBox({ accessKey, shop, onChanged }: { accessKey: string; shop: Shop
               </a>
             </div>
           ) : (
-            <p className="mt-2 text-sm">Este aparelho não guardou o link. Gere um novo para compartilhar.</p>
+            <p className="mt-2 text-footnote">Este aparelho não guardou o link. Gere um novo para compartilhar.</p>
           )}
           <button
             type="button"
@@ -439,7 +439,7 @@ function LinkBox({ accessKey, shop, onChanged }: { accessKey: string; shop: Shop
       <button type="button" onClick={publish} disabled={busy} className={`mt-3 w-full ${shop.link ? BTN_SECONDARY : BTN_PRIMARY}`}>
         {busy ? 'Gerando…' : shop.link ? 'Gerar link novo' : 'Gerar link'}
       </button>
-      <p aria-live="polite" className="mt-2 text-sm">
+      <p aria-live="polite" className="mt-2 text-footnote">
         {message}
       </p>
     </div>
@@ -487,7 +487,7 @@ function BulkPercent({ listed, total, onApply }: { listed: number; total: number
               value={percent || ''}
               onChange={(e) => setPercent(Number(e.target.value.replace(/\D/g, '').slice(0, 3)))}
               aria-label="Porcentagem da Liga para todas"
-              className="w-14 bg-transparent text-right text-base font-semibold outline-none"
+              className="w-14 bg-transparent text-right text-callout font-semibold outline-none"
             />
             %
           </span>
@@ -501,7 +501,7 @@ function BulkPercent({ listed, total, onApply }: { listed: number; total: number
           Pôr toda a coleção ({total})
         </button>
       </div>
-      <p aria-live="polite" className="mt-2 text-sm">
+      <p aria-live="polite" className="mt-2 text-footnote">
         {busy ? 'Aplicando…' : message}
       </p>
     </section>

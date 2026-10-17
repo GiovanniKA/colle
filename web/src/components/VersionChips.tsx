@@ -11,7 +11,7 @@ export function VersionChips({ card, selected }: { card: CardResult; selected?: 
         <li
           key={variant}
           aria-current={variant === selected ? 'true' : undefined}
-          className={`rounded-full px-3 py-1 text-sm ${variant === selected ? 'bg-accent font-semibold text-on-accent' : 'bg-placeholder text-text'}`}
+          className={`rounded-full px-3 py-1 text-footnote ${variant === selected ? 'bg-accent font-semibold text-on-accent' : 'bg-placeholder text-text'}`}
         >
           {variantLabel(variant)}
           {variant === selected && <span className="sr-only"> (esta)</span>}

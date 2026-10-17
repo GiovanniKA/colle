@@ -6,7 +6,7 @@ export const FIELD_ROW = 'flex min-h-12 items-center justify-between gap-4 px-4 
 
 /** Fields grouped in one rounded list with hairlines between them (iOS Settings). */
 export function FieldGroup({ children }: { children: ReactNode }) {
-  return <div className="divide-y divide-border overflow-hidden rounded-xl bg-surface">{children}</div>
+  return <div className="divide-y divide-border overflow-hidden rounded-group bg-surface">{children}</div>
 }
 
 /** Full-screen shell shared by the buy and sell forms. */
@@ -32,15 +32,15 @@ export function FormShell({
     <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-40 overflow-y-auto bg-bg outline-none">
       <div className="mx-auto max-w-xl px-4 pt-2 pb-16">
         <div className="mb-4 grid grid-cols-[1fr_auto_1fr] items-center pt-[env(safe-area-inset-top)]">
-          <button type="button" onClick={onClose} className="-ml-2 min-h-11 justify-self-start px-2 text-[17px] text-accent">
+          <button type="button" onClick={onClose} className="-ml-2 min-h-11 justify-self-start px-2 text-body text-accent">
             Cancelar
           </button>
-          <h2 className="text-[17px] font-semibold">{title}</h2>
+          <h2 className="text-body font-semibold">{title}</h2>
           <button
             type="submit"
             form="movement-form"
             disabled={!canSave}
-            className="-mr-2 min-h-11 justify-self-end px-2 text-[17px] font-semibold text-accent disabled:text-off"
+            className="-mr-2 min-h-11 justify-self-end px-2 text-body font-semibold text-accent disabled:text-off"
           >
             {saving ? 'Salvando…' : 'Salvar'}
           </button>
@@ -54,7 +54,7 @@ export function FormShell({
           className="space-y-5"
         >
           {children}
-          <p aria-live="polite" className="min-h-5 text-sm">
+          <p aria-live="polite" className="min-h-5 text-footnote">
             {message}
           </p>
         </form>
@@ -67,7 +67,7 @@ export function DateField({ value, onChange }: { value: string; onChange: (v: st
   return (
     <label className={FIELD_ROW}>
       <span>Data</span>
-      <input type="date" value={value} onChange={(e) => onChange(e.target.value)} className="rounded-md bg-fill px-2.5 py-1 text-right text-base text-text outline-none" />
+      <input type="date" value={value} onChange={(e) => onChange(e.target.value)} className="rounded-control-inner bg-fill px-2.5 py-1 text-right text-callout text-text outline-none" />
     </label>
   )
 }
@@ -76,7 +76,7 @@ export function PlaceField({ value, onChange }: { value: string; onChange: (v: s
   return (
     <label className={FIELD_ROW}>
       <span className="shrink-0">Onde</span>
-      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Loja, feira, amigo (opcional)" className="min-w-0 flex-1 bg-transparent text-right text-base outline-none placeholder:text-muted" />
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Loja, feira, amigo (opcional)" className="min-w-0 flex-1 bg-transparent text-right text-callout outline-none placeholder:text-muted" />
     </label>
   )
 }

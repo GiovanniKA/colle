@@ -78,11 +78,11 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSe
             <div className="mx-auto mt-2 flex h-48 items-center justify-center text-muted">Sem foto</div>
           )}
       <div className="mt-6">
-            <p className="text-[15px] text-muted">{displaySetName(product.set_name)}</p>
-            <h2 id="product-title" className="font-display text-[28px] leading-tight font-bold tracking-tight">
+            <p className="text-subhead text-muted">{displaySetName(product.set_name)}</p>
+            <h2 id="product-title" className="font-display text-title1 font-bold">
               {name}
             </h2>
-            {facts && <p className="mt-0.5 text-[15px] text-muted">{facts.charAt(0).toUpperCase() + facts.slice(1)}</p>}
+            {facts && <p className="mt-0.5 text-subhead text-muted">{facts.charAt(0).toUpperCase() + facts.slice(1)}</p>}
           </div>
         </>
       }
@@ -94,8 +94,8 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSe
       <div className="mt-6">
         {ligaPrice ? (
           <>
-            <p className="font-display text-[34px] leading-none font-bold tracking-tight">{formatBRL(ligaPrice.price_cents)}</p>
-            <p className="mt-1.5 text-sm text-muted">Liga, menor preço em {language === 'EN' ? 'inglês' : 'português'}, {day(ligaPrice.collected_at)}</p>
+            <p className="font-display text-large-title leading-none font-bold">{formatBRL(ligaPrice.price_cents)}</p>
+            <p className="mt-1.5 text-footnote text-muted">Liga, menor preço em {language === 'EN' ? 'inglês' : 'português'}, {day(ligaPrice.collected_at)}</p>
             {chart.length >= 2 && (
               <div className="mt-1">
                 <PriceChange points={chart} />
@@ -107,19 +107,19 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSe
           </>
         ) : product.price_cents !== null ? (
           <>
-            <p className="font-display text-[34px] leading-none font-bold tracking-tight">
+            <p className="font-display text-large-title leading-none font-bold">
               <Approx />
               {formatBRL(product.price_cents)}
             </p>
-            <p className="mt-1.5 text-sm text-muted">
+            <p className="mt-1.5 text-footnote text-muted">
               TCGplayer convertido (US$ {product.price_usd?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               {product.fx_date ? `, PTAX ${day(product.fx_date)}` : ''})
             </p>
           </>
         ) : product.typed_price_cents ? (
           <>
-            <p className="font-display text-[34px] leading-none font-bold tracking-tight text-muted">{formatBRL(product.typed_price_cents)}</p>
-            <p className="mt-1.5 text-sm text-muted">Valor informado por você. Não entra na carteira até ligar à Liga.</p>
+            <p className="font-display text-large-title leading-none font-bold text-muted">{formatBRL(product.typed_price_cents)}</p>
+            <p className="mt-1.5 text-footnote text-muted">Valor informado por você. Não entra na carteira até ligar à Liga.</p>
           </>
         ) : (
           <p className="text-muted">Sem preço ainda.</p>
@@ -135,7 +135,7 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSe
             Abrir na Liga
           </a>
         ) : (
-          <div className="mt-4 rounded-2xl bg-surface p-4 text-sm">
+          <div className="mt-4 rounded-card bg-surface p-4 text-footnote">
             <p className="font-semibold">Sem preço da Liga em {language === 'EN' ? 'inglês' : 'português'}</p>
             {accessKey ? (
               <LigaLinkPicker key={language} product={product} language={language} accessKey={accessKey} onLinked={(linked) => {
@@ -177,7 +177,7 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSe
               <li key={m.id} className={ROW}>
                 <span className="flex-1">
                   {KIND_LABEL[m.kind]}, {m.quantity} em {m.language === 'EN' ? 'inglês' : 'português'}
-                  <span className="block text-xs text-muted">
+                  <span className="block text-caption1 text-muted">
                     {day(m.happened_on)}
                     {m.place ? `, ${m.place}` : ''}
                   </span>
@@ -185,7 +185,7 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSe
                 <span className="text-right">
                   {m.kind !== 'add' && <span className="block font-semibold">{formatBRL(m.total_cents)}</span>}
                   {m.realized_pl_cents !== null && (
-                    <span className={`block text-xs ${m.realized_pl_cents >= 0 ? 'text-ok' : 'text-loss'}`}>{formatSignedBRL(m.realized_pl_cents)}</span>
+                    <span className={`block text-caption1 ${m.realized_pl_cents >= 0 ? 'text-ok' : 'text-loss'}`}>{formatSignedBRL(m.realized_pl_cents)}</span>
                   )}
                 </span>
               </li>
@@ -242,7 +242,7 @@ function Actions({ product, language, item, owned, accessKey, onDone, onSetQuant
             <li key={o.id} className={ROW}>
               <span className="flex-1">
                 {o.language === 'EN' ? 'Inglês' : 'Português'}
-                {o.cost_quantity > 0 && <span className="block text-[13px] text-muted">Preço médio pago {formatBRL(Math.round(o.cost_cents / o.cost_quantity))}</span>}
+                {o.cost_quantity > 0 && <span className="block text-footnote text-muted">Preço médio pago {formatBRL(Math.round(o.cost_cents / o.cost_quantity))}</span>}
               </span>
               {onSetQuantity ? (
                 <Stepper value={o.quantity} min={0} name={product.name} onChange={(n) => {
@@ -283,7 +283,7 @@ function Actions({ product, language, item, owned, accessKey, onDone, onSetQuant
         <button type="button" onClick={save} disabled={status.kind === 'saving' || (needsMoney && total <= 0)} className={`w-full ${BTN_PRIMARY}`}>
           {status.kind === 'saving' ? 'Salvando…' : action === 'have' ? `Adicionar em ${lang}` : action === 'buy' ? 'Registrar compra' : 'Registrar venda'}
         </button>
-        <p aria-live="polite" className="text-center text-sm empty:hidden">
+        <p aria-live="polite" className="text-center text-footnote empty:hidden">
           {status.kind === 'done' && <span className="font-semibold text-ok">{status.text}</span>}
           {status.kind === 'error' && status.text}
         </p>

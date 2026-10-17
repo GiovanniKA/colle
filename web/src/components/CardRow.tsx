@@ -18,7 +18,7 @@ export function CardRow({ card, price, onSelect }: Props) {
       <CardImage card={card} alt={card.name} quality="low" className="w-11 shrink-0" />
       <span className="min-w-0 flex-1">
         <span className="block truncate">{card.name}</span>
-        <span className="block truncate text-sm text-muted">{details}</span>
+        <span className="block truncate text-subhead text-muted">{details}</span>
       </span>
       {price && <span className="shrink-0 font-semibold">{shortPrice(price)}</span>}
     </button>

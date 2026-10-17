@@ -34,7 +34,7 @@ export function PriceMoves({ accessKey, items, onSelect, load = loadMoves }: Pro
       <h2 id="moves-title" className={SECTION_TITLE}>
         Mudou muito na Liga
       </h2>
-      <p className="text-[13px] text-muted">
+      <p className="text-footnote text-muted">
         Desde a coleta de {day(rows[0].before_at)}, na condição de cada cópia.
       </p>
       <ul className="mt-1">
@@ -47,17 +47,17 @@ export function PriceMoves({ accessKey, items, onSelect, load = loadMoves }: Pro
                 <CardImage card={item.card} alt="" quality="low" className="w-10 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{item.card.name}</span>
-                  <span className="block truncate text-sm text-muted">
+                  <span className="block text-subhead text-muted">
                     {versionPrefix(item.card, item.variant)}
                     {item.condition}
                     {m.liga_condition !== item.condition ? ` (preço de ${m.liga_condition})` : ''}
                   </span>
                 </span>
-                <span className="text-right">
+                <span className="shrink-0 text-right">
                   <span className={`block font-semibold tabular-nums ${pct > 0 ? 'text-ok' : 'text-loss'}`}>
                     {pct > 0 ? '↑' : '↓'} {Math.abs(pct)}%
                   </span>
-                  <span className="block text-sm text-muted tabular-nums">
+                  <span className="block text-footnote text-muted tabular-nums">
                     {formatBRL(m.before_cents)} → {formatBRL(m.now_cents)}
                   </span>
                 </span>

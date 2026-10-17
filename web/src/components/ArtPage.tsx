@@ -31,7 +31,7 @@ export function ArtPage({ art, hero, title, labelledBy, onBack, children }: Prop
     >
       {/* Top bar: just a round glass back button over the art; a blurred bar with the name after scrolling. */}
       <div
-        className={`fixed inset-x-0 top-0 z-10 transition-colors ${scrolled ? 'border-b border-border bg-bg/80 backdrop-blur-xl' : 'pointer-events-none'}`}
+        className={`fixed inset-x-0 top-0 z-10 transition-colors ${scrolled ? 'glass-bar' : 'pointer-events-none'}`}
       >
         <div className="mx-auto grid max-w-xl grid-cols-[2.75rem_1fr_2.75rem] items-center px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1.5">
           <button
@@ -44,7 +44,7 @@ export function ArtPage({ art, hero, title, labelledBy, onBack, children }: Prop
               <path d="M15 6l-6 6 6 6" />
             </svg>
           </button>
-          <p className={`truncate text-center text-[17px] font-semibold transition-opacity ${scrolled ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true">
+          <p className={`truncate text-center text-body font-semibold transition-opacity ${scrolled ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true">
             {title}
           </p>
         </div>

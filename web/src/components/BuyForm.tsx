@@ -112,19 +112,19 @@ export function BuyForm({
       </section>
 
       <section>
-        <h3 className="mb-1.5 text-sm text-muted">Como dividir o custo</h3>
+        <h3 className="mb-1.5 text-footnote text-muted">Como dividir o custo</h3>
         <Segmented label="Como dividir o custo" options={METHODS.map((m) => ({ value: m.value, label: m.label }))} value={method} onChange={setMethod} />
         {method === 'proportional' && alloc.fellBackToEqual && (
-          <p className="mt-2 text-sm text-muted">Uma carta está sem preço, então o custo foi dividido igual. Se quiser, use "Eu informo".</p>
+          <p className="mt-2 text-footnote text-muted">Uma carta está sem preço, então o custo foi dividido igual. Se quiser, use "Eu informo".</p>
         )}
         {manualOff && (
-          <p className="mt-2 text-sm">
+          <p className="mt-2 text-footnote">
             A soma ({formatBRL(manualSum)}) precisa bater com o total {formatBRL(total)} ({formatSignedBRL(total - manualSum)}).
           </p>
         )}
       </section>
 
-      <details open={trade || undefined} className="group rounded-xl bg-surface px-4 py-3">
+      <details open={trade || undefined} className="group rounded-group bg-surface px-4 py-3">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
           {trade ? 'Cartas que dei' : 'Dei cartas como parte do pagamento'}
           <Chevron />
@@ -142,7 +142,7 @@ export function BuyForm({
               />
             ))}
           </div>
-          {tradeinTotal > 0 && <p className="mt-2 text-sm text-muted">Cartas dadas: {formatBRL(tradeinTotal)}. Total a dividir: {formatBRL(total)}.</p>}
+          {tradeinTotal > 0 && <p className="mt-2 text-footnote text-muted">Cartas dadas: {formatBRL(tradeinTotal)}. Total a dividir: {formatBRL(total)}.</p>}
         </div>
       </details>
     </FormShell>

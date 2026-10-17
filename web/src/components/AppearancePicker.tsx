@@ -13,7 +13,7 @@ export function AppearancePicker() {
   const [theme, setTheme] = useState(readTheme)
   return (
     <section className="mt-10" aria-labelledby="appearance-title">
-      <h2 id="appearance-title" className="text-[15px] text-muted">
+      <h2 id="appearance-title" className="text-subhead text-muted">
         Aparência
       </h2>
       <div className="mt-2">

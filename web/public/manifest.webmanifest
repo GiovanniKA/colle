@@ -1,6 +1,6 @@
 {
-  "name": "Minhas Cartinhas",
-  "short_name": "Cartinhas",
+  "name": "Collé",
+  "short_name": "Collé",
   "description": "Sua coleção de Pokémon TCG como uma carteira de investimentos.",
   "lang": "pt-BR",
   "start_url": "/",
@@ -11,6 +11,6 @@
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

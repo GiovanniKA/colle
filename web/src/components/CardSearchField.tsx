@@ -29,10 +29,10 @@ export function CardSearchField({ onPick }: { onPick: (card: CardResult) => void
   return (
     <div>
       <SearchField value={text} onChange={setText} placeholder="Buscar carta para adicionar" onSubmit={() => void submit()} />
-      {busy && <p className="mt-2 text-sm text-muted">Buscando…</p>}
-      {results && results.length === 0 && !busy && <p className="mt-2 text-sm text-muted">Nada encontrado.</p>}
+      {busy && <p className="mt-2 text-footnote text-muted">Buscando…</p>}
+      {results && results.length === 0 && !busy && <p className="mt-2 text-footnote text-muted">Nada encontrado.</p>}
       {results && results.length > 0 && (
-        <ul className="mt-2 max-h-56 overflow-y-auto rounded-xl bg-surface">
+        <ul className="mt-2 max-h-56 overflow-y-auto rounded-group bg-surface">
           {results.map((card) => (
             <li key={card.id}>
               <button
@@ -46,8 +46,8 @@ export function CardSearchField({ onPick }: { onPick: (card: CardResult) => void
               >
                 <CardImage card={card} alt={card.name} quality="low" className="w-8 shrink-0" />
                 <span className="min-w-0">
-                  <span className="block truncate text-sm">{card.name}</span>
-                  <span className="block truncate text-xs text-muted">{formatNumber(card)}, {card.set_name}</span>
+                  <span className="block truncate text-footnote">{card.name}</span>
+                  <span className="block truncate text-caption1 text-muted">{formatNumber(card)}, {card.set_name}</span>
                 </span>
               </button>
             </li>

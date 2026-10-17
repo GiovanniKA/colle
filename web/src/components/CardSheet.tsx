@@ -49,7 +49,7 @@ export function CardSheet({ card, ownedCopies, onClose, onExpand, quotes, varian
       <div
         ref={panel}
         tabIndex={-1}
-        className="absolute inset-x-0 bottom-0 mx-auto max-h-[85dvh] max-w-xl animate-[slide-up_220ms_ease-out] cursor-pointer touch-none overflow-y-auto rounded-t-3xl bg-surface px-5 pt-3 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))] outline-none"
+        className="absolute inset-x-0 bottom-0 mx-auto max-h-[85dvh] max-w-xl animate-[slide-up_220ms_ease-out] cursor-pointer touch-none overflow-y-auto rounded-t-sheet bg-surface px-5 pt-3 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))] outline-none"
         style={{ transform: `translateY(${offset}px)` }}
         onPointerDown={down}
         onPointerMove={move}
@@ -80,7 +80,7 @@ export function CardSheet({ card, ownedCopies, onClose, onExpand, quotes, varian
         </div>
         {quotes && <SheetPrices card={card} quotes={quotes} />}
         <div className="mt-4 flex items-center justify-between gap-3">
-          <span className="text-[15px] text-muted">{ownedCopies > 0 ? `Na sua coleção: ${ownedCopies}` : ''}</span>
+          <span className="text-subhead text-muted">{ownedCopies > 0 ? `Na sua coleção: ${ownedCopies}` : ''}</span>
           {/* The whole panel already expands on tap; this button makes it reachable by keyboard too. */}
           <button type="button" onClick={onExpand} className={BTN_PRIMARY}>
             Ver carta
@@ -94,7 +94,7 @@ export function CardSheet({ card, ownedCopies, onClose, onExpand, quotes, varian
 /** Value of each version, in NM, with where it came from — enough to decide without opening the card. */
 function SheetPrices({ card, quotes }: { card: CardResult; quotes: PriceQuote[] }) {
   const rows = versionPrices(quotes, card)
-  if (!rows.some((r) => r.quote)) return <p className="mt-4 text-sm text-muted">Sem preço ainda.</p>
+  if (!rows.some((r) => r.quote)) return <p className="mt-4 text-footnote text-muted">Sem preço ainda.</p>
   return (
     <ul className="mt-4 divide-y divide-border" aria-label="Preço por versão (NM)">
       {rows.map(({ variant, quote }) => (
@@ -103,13 +103,13 @@ function SheetPrices({ card, quotes }: { card: CardResult; quotes: PriceQuote[] 
           {quote ? (
             <span className="text-right">
               <span className="font-semibold">{shortPrice(quote)}</span>
-              <span className="ml-1.5 text-xs text-muted">
+              <span className="ml-1.5 text-caption1 text-muted">
                 {SOURCE_LABELS[quote.source]}
                 {quote.condition ? `, ${quote.condition}` : ''}
               </span>
             </span>
           ) : (
-            <span className="text-sm text-muted">sem preço</span>
+            <span className="text-footnote text-muted">sem preço</span>
           )}
         </li>
       ))}

@@ -1,69 +1,131 @@
 @import 'tailwindcss';
 
-/* Ouro, no jeito do iPhone: preto puro, cinzas do iOS e um dourado sóbrio só para o que se toca.
-   data-theme: light | dark (sem ele, segue o aparelho). */
+/*
+ * Design tokens — the only place with colors, type sizes, radii and materials (see DESIGN.md).
+ * "Ouro, no jeito do iPhone": iOS system grays and backgrounds, one sober gold as the accent (what
+ * you tap and what is selected), content first. Names say the role, never the look.
+ * Four versions of every color: light, dark, and both with "Aumentar contraste" (prefers-contrast).
+ * data-theme: light | dark (the app's Aparência picker); without it, the device decides.
+ */
 :root {
   color-scheme: light;
-  --bg: #ffffff;
-  --surface: #f2f2f7;
-  --text: #000000;
-  --muted: #6c6c70;
-  --border: #d1d1d6;
+  /* Labels (text) */
+  --text: #000000; /* label */
+  --muted: #6c6c70; /* label-secondary: 5,2:1 on white */
+  --tertiary: rgb(60 60 67 / 0.3); /* label-tertiary: placeholders, disabled */
+  /* Backgrounds */
+  --bg: #ffffff; /* the screen */
+  --surface: #f2f2f7; /* bg-secondary: grouped rows, sheets */
+  --elevated: #ffffff; /* bg-tertiary: things over the surface */
+  --border: #d1d1d6; /* separator */
+  --fill: rgb(118 118 128 / 0.12); /* control fill: fields, segmented, secondary buttons */
+  --segment: #ffffff; /* the chosen segment */
+  --placeholder: #e5e5ea; /* where a picture is still loading */
+  /* Accent: the brand gold, only for what is tapped or selected */
   --accent: #86630f; /* 5,5:1 with white on it and on the surface */
   --on-accent: #ffffff;
+  /* Meaning (always with a sign or word too, never color alone) */
   --ok: #1f7a35;
   --ok-bg: #e3f4e7;
   --loss: #d70015;
   --off: #8e8e93;
-  --placeholder: #e5e5ea;
-  --segment: #ffffff;
-  --fill: rgb(118 118 128 / 0.12);
+  /* Glass: only the floating controls (tab bar, top bar), never content */
+  --glass: rgb(250 250 252 / 0.72);
+  --glass-edge: rgb(255 255 255 / 0.6);
+  --glass-solid: #f9f9f9; /* with "Reduzir transparência" */
+  --bar: rgb(255 255 255 / 0.82); /* top bars: the screen's own color, blurring what scrolls under */
   --art-tint: 0.55; /* the blurred art at the top of card/product pages: lighter on white */
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #000000;
-    --surface: #1c1c1e;
     --text: #ffffff;
     --muted: #8e8e93;
+    --tertiary: rgb(235 235 245 / 0.3);
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --elevated: #2c2c2e;
     --border: #38383a;
+    --fill: rgb(118 118 128 / 0.24);
+    --segment: #636366;
+    --placeholder: #2c2c2e;
     --accent: #d9ae4e;
     --on-accent: #1a1203;
     --ok: #30d158;
     --ok-bg: #0f2a17;
     --loss: #ff453a;
     --off: #636366;
-    --placeholder: #2c2c2e;
-    --segment: #636366;
-    --fill: rgb(118 118 128 / 0.24);
+    --glass: rgb(30 30 32 / 0.66);
+    --glass-edge: rgb(255 255 255 / 0.12);
+    --glass-solid: #1c1c1e;
+    --bar: rgb(0 0 0 / 0.78);
     --art-tint: 1;
   }
 }
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #000000;
-  --surface: #1c1c1e;
   --text: #ffffff;
   --muted: #8e8e93;
+  --tertiary: rgb(235 235 245 / 0.3);
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --elevated: #2c2c2e;
   --border: #38383a;
+  --fill: rgb(118 118 128 / 0.24);
+  --segment: #636366;
+  --placeholder: #2c2c2e;
   --accent: #d9ae4e;
   --on-accent: #1a1203;
   --ok: #30d158;
   --ok-bg: #0f2a17;
   --loss: #ff453a;
   --off: #636366;
-  --placeholder: #2c2c2e;
-  --segment: #636366;
-  --fill: rgb(118 118 128 / 0.24);
+  --glass: rgb(30 30 32 / 0.66);
+  --glass-edge: rgb(255 255 255 / 0.12);
+  --glass-solid: #1c1c1e;
+  --bar: rgb(0 0 0 / 0.78);
   --art-tint: 1;
+}
+
+/* "Aumentar contraste": darker text and gold on light, lighter on dark, solid lines. */
+@media (prefers-contrast: more) {
+  :root {
+    --muted: #3a3a3f;
+    --tertiary: rgb(60 60 67 / 0.6);
+    --border: #8e8e93;
+    --accent: #6a4c08;
+    --ok: #0f5c24;
+    --loss: #ad0012;
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --muted: #c7c7cc;
+    --tertiary: rgb(235 235 245 / 0.6);
+    --border: #8e8e93;
+    --accent: #f0c869;
+    --ok: #4ad968;
+    --loss: #ff6961;
+  }
+}
+@media (prefers-contrast: more) {
+  :root[data-theme='dark'] {
+    --muted: #c7c7cc;
+    --tertiary: rgb(235 235 245 / 0.6);
+    --border: #8e8e93;
+    --accent: #f0c869;
+    --ok: #4ad968;
+    --loss: #ff6961;
+  }
 }
 
 @theme {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
   --color-text: var(--text);
   --color-muted: var(--muted);
+  --color-tertiary: var(--tertiary);
   --color-border: var(--border);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
@@ -74,18 +136,87 @@
   --color-placeholder: var(--placeholder);
   --color-segment: var(--segment);
   --color-fill: var(--fill);
-  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+
+  /* The system font: SF on Apple devices, each system's own elsewhere (no font file is shipped). */
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: var(--font-sans);
+
+  /* iOS text styles (Large size), in rem so they follow the browser's text size. */
+  --text-large-title: 2.125rem; /* 34 */
+  --text-large-title--line-height: 2.5625rem;
+  --text-large-title--letter-spacing: 0.025rem;
+  --text-title1: 1.75rem; /* 28 */
+  --text-title1--line-height: 2.125rem;
+  --text-title1--letter-spacing: 0.0238rem;
+  --text-title2: 1.375rem; /* 22 */
+  --text-title2--line-height: 1.75rem;
+  --text-title2--letter-spacing: -0.0163rem;
+  --text-title3: 1.25rem; /* 20 */
+  --text-title3--line-height: 1.5625rem;
+  --text-title3--letter-spacing: -0.0281rem;
+  --text-body: 1.0625rem; /* 17 (Body and Headline) */
+  --text-body--line-height: 1.375rem;
+  --text-body--letter-spacing: -0.0269rem;
+  --text-callout: 1rem; /* 16 */
+  --text-callout--line-height: 1.3125rem;
+  --text-callout--letter-spacing: -0.02rem;
+  --text-subhead: 0.9375rem; /* 15 */
+  --text-subhead--line-height: 1.25rem;
+  --text-subhead--letter-spacing: -0.0144rem;
+  --text-footnote: 0.8125rem; /* 13 */
+  --text-footnote--line-height: 1.125rem;
+  --text-footnote--letter-spacing: -0.005rem;
+  --text-caption1: 0.75rem; /* 12 */
+  --text-caption1--line-height: 1rem;
+  --text-caption1--letter-spacing: 0rem;
+  --text-caption2: 0.6875rem; /* 11, the smallest */
+  --text-caption2--line-height: 0.8125rem;
+  --text-caption2--letter-spacing: 0.0038rem;
+
+  /* Radii. Nested shapes are concentric: inner = outer − padding (control 10, padding 2 → 8). */
+  --radius-control: 10px; /* fields, segmented controls */
+  --radius-control-inner: 8px; /* the segment inside them */
+  --radius-group: 12px; /* grouped rows (iOS Settings) */
+  --radius-card: 16px; /* boxes and prompts */
+  --radius-sheet: 24px; /* sheets that slide up */
 }
 
 body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Liquid-glass-like material for the floating controls only (tab bar, top bar). */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+}
+/* The same material as a full-width bar over scrolling content (top bars), with a hairline under it. */
+.glass-bar {
+  background: var(--bar);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 0.5px 0 var(--border);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass,
+  .glass-bar {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass-bar {
+    background: var(--bg);
+  }
 }
 
 :focus-visible {

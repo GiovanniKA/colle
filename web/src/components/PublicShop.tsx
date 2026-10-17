@@ -49,11 +49,13 @@ function Frame({ children }: { children: React.ReactNode }) {
 function ShopHeader({ shop, page }: { shop: Shop; page?: string }) {
   return (
     <header>
-      <h1 className="font-display text-[34px] leading-tight font-bold tracking-tight">Lojinha{page ? ` ${page}` : ''}</h1>
-      {shop.description && <p className="mt-2 text-[17px] whitespace-pre-line">{shop.description}</p>}
-      <p className="mt-2 text-sm text-muted">
+      <h1 className="font-display text-large-title font-bold">Lojinha{page ? ` ${page}` : ''}</h1>
+      {shop.description && <p className="mt-2 text-body whitespace-pre-line">{shop.description}</p>}
+      <p className="mt-2 text-footnote text-muted">
         Preços de {day(shop.priced_at)} · {shop.items.length} {shop.items.length === 1 ? 'item' : 'itens'}
       </p>
+      {/* The Liga's authorization (docs/autorizacoes/2026-10-15) asks to name it wherever its prices are shown. */}
+      {shop.items.some((i) => i.liga_cents != null) && <p className="text-footnote text-muted">Valores "Liga": Fonte: LigaPokémon</p>}
     </header>
   )
 }
@@ -82,18 +84,18 @@ function Item({ item }: { item: PublicItem }) {
         <CardImage card={{ image_url: item.image_url ?? null, fallback_image_small: item.fallback_image_small ?? null, fallback_image_large: item.fallback_image_large ?? null }} alt={item.name} quality="low" />
       ) : (
         <div className="flex aspect-[63/88] items-center justify-center">
-          {item.image_url ? <img src={item.image_url} alt={item.name} className="max-h-full max-w-full object-contain drop-shadow-xl" /> : <span className="text-sm text-muted">Sem foto</span>}
+          {item.image_url ? <img src={item.image_url} alt={item.name} className="max-h-full max-w-full object-contain drop-shadow-xl" /> : <span className="text-footnote text-muted">Sem foto</span>}
         </div>
       )}
-      <p className="mt-1.5 line-clamp-2 text-[15px] leading-snug font-semibold">{item.name}</p>
-      <p className="truncate text-xs text-muted">{item.set_name}</p>
-      <p className="text-xs text-muted">
+      <p className="mt-1.5 line-clamp-2 text-subhead font-semibold">{item.name}</p>
+      <p className="truncate text-caption1 text-muted">{item.set_name}</p>
+      <p className="text-caption1 text-muted">
         {details.join(' · ')}
         {item.quantity > 1 ? ` · ${item.quantity} un.` : ''}
       </p>
       <p className="mt-0.5 font-semibold text-accent">{item.price_cents != null ? formatBRL(item.price_cents) : 'A combinar'}</p>
       {item.liga_cents != null && (
-        <p className="text-xs text-muted">
+        <p className="text-caption1 text-muted">
           Liga {formatBRL(item.liga_cents)}
           {item.liga_condition ? ` (preço de ${item.liga_condition})` : ''}
         </p>
@@ -167,17 +169,17 @@ function SaveImages({ shop }: { shop: Shop }) {
               ))}
             </div>
           )}
-          <p className="mt-2 text-center text-sm text-muted">Ou toque e segure a imagem para salvar nas Fotos.</p>
+          <p className="mt-2 text-center text-footnote text-muted">Ou toque e segure a imagem para salvar nas Fotos.</p>
           <ul className="mt-3 space-y-3">
             {urls.map((u, i) => (
               <li key={u}>
-                <img src={u} alt={`Imagem da lojinha ${i + 1} de ${urls.length}`} className="w-full rounded-xl" />
+                <img src={u} alt={`Imagem da lojinha ${i + 1} de ${urls.length}`} className="w-full rounded-group" />
               </li>
             ))}
           </ul>
         </>
       )}
-      <p aria-live="polite" className="mt-2 text-center text-sm text-muted">
+      <p aria-live="polite" className="mt-2 text-center text-footnote text-muted">
         {message}
       </p>
       {/* What goes in each image: drawn off screen at a phone's width, only while drawing. */}

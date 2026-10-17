@@ -9,7 +9,7 @@ export const BTN_TEXT = 'min-h-11 px-1 font-semibold text-accent'
 export const ROW = 'flex items-center gap-3 border-b border-border py-3 last:border-0'
 
 /** Section title inside a screen ("Na sua coleção", "Histórico"...). */
-export const SECTION_TITLE = 'font-display text-xl font-semibold tracking-tight'
+export const SECTION_TITLE = 'font-display text-title2 font-bold'
 
 type SegmentedProps<T extends string> = {
   label: string
@@ -34,7 +34,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, s
     <div
       role="radiogroup"
       aria-label={label}
-      className="grid rounded-[10px] bg-fill p-0.5"
+      className="grid rounded-control bg-fill p-0.5"
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {options.map((option, index) => {
@@ -51,7 +51,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, s
             tabIndex={checked ? 0 : -1}
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => move(event, index)}
-            className={`rounded-lg ${size === 'sm' ? 'min-h-8 text-[13px]' : 'min-h-9 text-sm'} ${checked ? 'bg-segment font-semibold shadow-sm' : 'font-medium text-text'}`}
+            className={`rounded-control-inner ${size === 'sm' ? 'min-h-8 text-footnote' : 'min-h-9 text-footnote'} ${checked ? 'bg-segment font-semibold shadow-sm' : 'font-medium text-text'}`}
           >
             {option.label}
           </button>
@@ -74,14 +74,14 @@ type StepperProps = {
 
 /** iOS stepper: number, then a split pill with − and +. */
 export function Stepper({ value, onChange, min = 1, max = 9999, name, disabled }: StepperProps) {
-  const button = 'grid h-9 w-11 place-items-center text-xl font-medium disabled:text-off'
+  const button = 'grid h-9 w-11 place-items-center text-title3 font-medium disabled:text-off'
   const removes = min === 0 && value === 1
   return (
     <div role="group" aria-label={name ? `Quantidade de ${name}` : 'Quantidade'} className="flex items-center gap-3">
       <span className="min-w-6 text-right font-semibold tabular-nums" aria-live="polite">
         {value}
       </span>
-      <span className="inline-flex items-center rounded-[9px] bg-fill">
+      <span className="inline-flex items-center rounded-control bg-fill">
         <button type="button" className={button} onClick={() => onChange(value - 1)} disabled={disabled || value <= min} aria-label={removes ? 'Remover' : 'Diminuir'}>
           {removes ? (
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -132,7 +132,7 @@ export function SearchField({ value, onChange, placeholder, onSubmit }: SearchFi
           event.currentTarget.blur() // closes the phone keyboard
           onSubmit?.()
         }}
-        className="w-full rounded-[10px] bg-fill py-2.5 pr-3 pl-10 text-[17px] text-text outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-accent"
+        className="w-full rounded-control bg-fill py-2.5 pr-3 pl-10 text-body text-text outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-accent"
       />
     </div>
   )
@@ -161,12 +161,12 @@ export function BottomPrompt({ title, children, action, onClose, closeLabel }: B
   const titleRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => titleRef.current?.focus(), [])
   return (
-    <section role="alertdialog" aria-labelledby="prompt-title" className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-xl px-3">
-      <div className="animate-[slide-up_220ms_ease-out] rounded-2xl bg-surface p-4 shadow-2xl shadow-black/40">
-        <h2 id="prompt-title" ref={titleRef} tabIndex={-1} className="text-[17px] font-semibold outline-none">
+    <section role="alertdialog" aria-labelledby="prompt-title" className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-xl px-3">
+      <div className="animate-[slide-up_220ms_ease-out] rounded-card bg-surface p-4 shadow-2xl shadow-black/40">
+        <h2 id="prompt-title" ref={titleRef} tabIndex={-1} className="text-body font-semibold outline-none">
           {title}
         </h2>
-        <div className="mt-1 text-[15px] text-muted">{children}</div>
+        <div className="mt-1 text-subhead text-muted">{children}</div>
         <div className="mt-3 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="min-h-11 rounded-full px-4 font-semibold text-accent">
             {closeLabel}

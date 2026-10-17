@@ -8,8 +8,8 @@ import { rarityLabel } from '../search/rarity'
 export function CardFacts({ card, titleId, variant }: { card: CardResult; titleId: string; variant?: Variant }) {
   return (
     <div className="min-w-0">
-      <p className="text-sm text-muted">{card.set_name}</p>
-      <h2 id={titleId} className="font-display text-[28px] leading-tight font-bold tracking-tight">
+      <p className="text-footnote text-muted">{card.set_name}</p>
+      <h2 id={titleId} className="font-display text-title1 font-bold">
         {card.name}
       </h2>
       <p className="mt-0.5 text-muted">

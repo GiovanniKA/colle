@@ -70,18 +70,18 @@ export function CollectionScreen({ state, quotes, onUnlock, onRetry, onLock, onS
     <div>
       {!empty && (
         <div className="mb-6">
-          <p className="font-display text-[34px] leading-tight font-bold tracking-tight">
+          <p className="font-display text-large-title font-bold">
             {approx && <Approx />}
             {formatBRL(total)}
           </p>
-          <p className="text-[15px] text-muted">
+          <p className="text-subhead text-muted">
             {copies} {copies === 1 ? 'carta' : 'cartas'}
             {sealed ? ` e ${sealed} ${sealed === 1 ? 'lacrado' : 'lacrados'}` : ''}
           </p>
           {(parts.length > 1 || value.unpriced > 0) && (
             <ul className="mt-3">
               {parts.map((p) => (
-                <li key={p.label} className="flex items-baseline justify-between gap-3 border-t border-border py-2 text-[15px]">
+                <li key={p.label} className="flex items-baseline justify-between gap-3 border-t border-border py-2 text-subhead">
                   <span className="text-muted">{p.label}</span>
                   <span className="font-semibold tabular-nums">
                     {p.approx ? '≈ ' : ''}
@@ -90,7 +90,7 @@ export function CollectionScreen({ state, quotes, onUnlock, onRetry, onLock, onS
                 </li>
               ))}
               {value.unpriced > 0 && (
-                <li className="border-t border-border py-2 text-[15px] text-muted">
+                <li className="border-t border-border py-2 text-subhead text-muted">
                   {value.unpriced} {value.unpriced === 1 ? 'carta' : 'cartas'} sem preço
                 </li>
               )}
@@ -103,7 +103,7 @@ export function CollectionScreen({ state, quotes, onUnlock, onRetry, onLock, onS
       {accessKey && state.items.length > 0 && <PriceMoves accessKey={accessKey} items={state.items} onSelect={onSelect} />}
       {empty ? (
         <div className="py-12 text-center">
-          <p className="text-[17px] font-semibold">Sua coleção começa aqui</p>
+          <p className="text-body font-semibold">Sua coleção começa aqui</p>
           <p className="mt-1 text-muted">Busque uma carta ou um lacrado e toque em "Adicionar à coleção".</p>
           <button type="button" onClick={onGoToSearch} className={`mt-4 ${BTN_PRIMARY}`}>
             Buscar
@@ -144,7 +144,7 @@ export function CollectionScreen({ state, quotes, onUnlock, onRetry, onLock, onS
         <button type="button" onClick={onLock} className={BTN_TEXT}>
           Sair deste aparelho
         </button>
-        <p className="text-[13px] text-muted">O app esquece a chave aqui; para voltar, digite-a de novo.</p>
+        <p className="text-footnote text-muted">O app esquece a chave aqui; para voltar, digite-a de novo.</p>
       </div>
     </div>
   )
@@ -169,12 +169,12 @@ function KeyForm({ rejected, onUnlock }: { rejected: boolean; onUnlock: (key: st
 
   return (
     <form onSubmit={submit} className="mx-auto max-w-sm py-10">
-      <h2 className="font-display text-[28px] font-bold tracking-tight">Entrar</h2>
+      <h2 className="font-display text-title1 font-bold">Entrar</h2>
       <p className="mt-1 text-muted">Digite sua chave pessoal. Ela fica guardada neste aparelho.</p>
-      <label htmlFor="access-key" className="mt-5 mb-1.5 block text-sm text-muted">
+      <label htmlFor="access-key" className="mt-5 mb-1.5 block text-footnote text-muted">
         Chave pessoal
       </label>
-      <div className="flex items-center rounded-xl bg-surface focus-within:ring-2 focus-within:ring-accent">
+      <div className="flex items-center rounded-group bg-surface focus-within:ring-2 focus-within:ring-accent">
         <input
           id="access-key"
           type={shown ? 'text' : 'password'}
@@ -184,13 +184,13 @@ function KeyForm({ rejected, onUnlock }: { rejected: boolean; onUnlock: (key: st
           spellCheck={false}
           value={key}
           onChange={(event) => setKey(event.target.value)}
-          className="min-w-0 flex-1 bg-transparent px-4 py-3 font-mono text-[17px] outline-none"
+          className="min-w-0 flex-1 bg-transparent px-4 py-3 font-mono text-body outline-none"
         />
-        <button type="button" onClick={() => setShown(!shown)} className="px-4 py-3 text-sm font-semibold text-accent">
+        <button type="button" onClick={() => setShown(!shown)} className="px-4 py-3 text-footnote font-semibold text-accent">
           {shown ? 'Ocultar' : 'Mostrar'}
         </button>
       </div>
-      <p role="alert" className="mt-2 min-h-6 text-sm">
+      <p role="alert" className="mt-2 min-h-6 text-footnote">
         {status === 'error'
           ? 'Não deu para conferir a chave. Verifique a internet.'
           : rejected && status === 'idle' && 'A chave não confere. Digite de novo.'}
@@ -212,8 +212,8 @@ function CollectionRow({ item, price, onSelect }: { item: CollectionItem; price:
       <button type="button" onClick={() => onSelect(item.card, item.variant)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
         <CardImage card={item.card} alt={item.card.name} quality="low" className="w-11 shrink-0" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[17px] font-semibold">{item.card.name}</span>
-          <span className="block truncate text-[15px] text-muted">
+          <span className="block truncate text-body font-semibold">{item.card.name}</span>
+          <span className="block truncate text-subhead text-muted">
             {item.quantity > 1 ? `${item.quantity}× ` : ''}
             {versionPrefix(item.card, item.variant)}
             {item.condition}, {formatNumber(item.card)}, {item.card.set_name}
@@ -222,7 +222,7 @@ function CollectionRow({ item, price, onSelect }: { item: CollectionItem; price:
         {price && (
           <span className="shrink-0 text-right">
             <span className="block font-semibold tabular-nums">{shortPrice(price)}</span>
-            <span className="block text-xs text-muted">
+            <span className="block text-caption1 text-muted">
               {item.quantity > 1 ? 'cada, ' : ''}
               {SOURCE_LABELS[price.source]}
               {conditionNote(price, item.condition)}
@@ -243,8 +243,8 @@ function ProductRow({ item, onSelect }: { item: ProductItem; onSelect: () => voi
           {item.product.image_url && <img src={item.product.image_url} alt="" className="max-h-full max-w-full object-contain" />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-[17px] leading-snug font-semibold">{displayProductName(item.product.name)}</span>
-          <span className="block truncate text-[15px] text-muted">
+          <span className="line-clamp-2 text-body font-semibold">{displayProductName(item.product.name)}</span>
+          <span className="block truncate text-subhead text-muted">
             {item.quantity > 1 ? `${item.quantity}× ` : ''}
             {item.language === 'EN' ? 'Inglês' : 'Português'}, {item.product.kind}
           </span>
@@ -255,7 +255,7 @@ function ProductRow({ item, onSelect }: { item: ProductItem; onSelect: () => voi
               {value.source === 'tcgplayer' ? '≈ ' : ''}
               {formatBRL(value.cents)}
             </span>
-            <span className="block text-xs text-muted">
+            <span className="block text-caption1 text-muted">
               {item.quantity > 1 ? 'cada, ' : ''}
               {SOURCE_LABELS[value.source]}
             </span>

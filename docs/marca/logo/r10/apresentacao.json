@@ -1,0 +1,56 @@
+{
+ "brand": "Collé",
+ "tagline": "Sua coleção, como carteira",
+ "brief": "App da coleção de Pokémon TCG como uma carteira de investimentos, com preços da LigaPokémon. Precisa parecer de colecionador cuidadoso, valioso e brasileiro, no jeito do iPhone, sem cara de IA.",
+ "adjectives": [
+  "valioso",
+  "cuidadoso",
+  "brasileiro",
+  "sóbrio"
+ ],
+ "criteria": "Sucesso: reconhecível em 16 px, funciona em uma cor e no negativo, combina com o nome Collé e com a temática Ouro, longe dos clichês (Pokébola, faíscas).",
+ "industry": "finance",
+ "nav": [
+  "Coleção",
+  "Carteira",
+  "Lojinha"
+ ],
+ "brand_color": "#D9AE4E",
+ "greyscale": false,
+ "designer": "Equipes Moldura e Leque (simuladas)",
+ "round": 10,
+ "concepts": [
+  {
+   "name": "Moldura",
+   "symbol": "final/moldura-simbolo.svg",
+   "lockup": "final/moldura-assinatura-claro.svg",
+   "symbol_on_tile": "final/moldura-icone-escuro.svg",
+   "tile_color": "#000000",
+   "idea": "A moldura de uma carta e o c de Collé cortados pelas mesmas pontes de estêncil: um sistema só.",
+   "rationale": [
+    "Silhueta de carta, reconhecível de longe",
+    "As pontes de estêncil dão assinatura própria (marca de caixa de colecionador)",
+    "Uma cor só, funciona em positivo e negativo"
+   ]
+  },
+  {
+   "name": "Leque",
+   "symbol": "final/leque-simbolo.svg",
+   "lockup": "final/leque-assinatura-claro.svg",
+   "symbol_on_tile": "final/leque-icone-escuro.svg",
+   "tile_color": "#000000",
+   "idea": "Uma mão de três cartas; a da frente traz o c estêncil vazado: a coleção na mão.",
+   "rationale": [
+    "Diz coleção (mais de uma carta) sem desenhar a carta inteira",
+    "Ouro e Ouro escuro dão profundidade sem efeitos",
+    "Versão pequena (só a carta da frente) para 16 px"
+   ]
+  }
+ ],
+ "recommendation": "Ver o veredito da banca em rodada-10.md.",
+ "next_steps": [
+  "Escolher a vencedora",
+  "Desenhar o nome Collé em letras próprias",
+  "Kit final: ícones do app e do navegador, guia de uso"
+ ]
+}

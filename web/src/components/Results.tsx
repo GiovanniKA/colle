@@ -61,14 +61,14 @@ export function Results({ state, viewMode, onViewModeChange, onRetry, onSelect, 
       </div>
       {onFiltersChange && <FilterBar cards={all} filters={filters} onChange={onFiltersChange} />}
       {state.tooMany && (
-        <p className="mb-4 text-sm text-muted">Muitos resultados: digite mais para refinar.</p>
+        <p className="mb-4 text-footnote text-muted">Muitos resultados: digite mais para refinar.</p>
       )}
       {groups.length === 0 && <Message>Nenhuma carta com esses filtros</Message>}
       {groups.map((group) => (
         <section key={group.setId} className="mb-8">
           <h2 className="mb-3 flex items-baseline justify-between gap-3">
-            <span className="font-display text-xl leading-tight font-semibold tracking-tight">{group.setName}</span>
-            {group.setId !== 'by-price' && groups.length > 1 && <span className="shrink-0 text-[15px] text-muted">{cardCount(group.cards.length)}</span>}
+            <span className="font-display text-title3 font-semibold">{group.setName}</span>
+            {group.setId !== 'by-price' && groups.length > 1 && <span className="shrink-0 text-subhead text-muted">{cardCount(group.cards.length)}</span>}
           </h2>
           {viewMode === 'grid' ? (
             <div className="grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-4 md:grid-cols-6">
@@ -100,7 +100,7 @@ function ViewToggle({ mode, onChange }: { mode: ViewMode; onChange: (mode: ViewM
       aria-label={label}
       aria-pressed={mode === value}
       onClick={() => onChange(value)}
-      className={`grid h-8 w-9 place-items-center rounded-[7px] ${mode === value ? 'bg-segment text-text shadow-sm' : 'text-muted'}`}
+      className={`grid h-8 w-9 place-items-center rounded-control-inner ${mode === value ? 'bg-segment text-text shadow-sm' : 'text-muted'}`}
     >
       {icon}
     </button>
@@ -111,7 +111,7 @@ function ViewToggle({ mode, onChange }: { mode: ViewMode; onChange: (mode: ViewM
     </svg>
   )
   return (
-    <div className="flex rounded-[9px] bg-fill p-0.5">
+    <div className="flex rounded-control bg-fill p-0.5">
       {option('grid', 'Ver em grade', svg('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'))}
       {option('list', 'Ver em lista', svg('M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'))}
     </div>
@@ -119,7 +119,7 @@ function ViewToggle({ mode, onChange }: { mode: ViewMode; onChange: (mode: ViewM
 }
 
 const selectClass =
-  'shrink-0 appearance-none rounded-full bg-fill py-1.5 pr-8 pl-3.5 text-[15px] bg-[length:12px] bg-[right_12px_center] bg-no-repeat'
+  'shrink-0 appearance-none rounded-full bg-fill py-1.5 pr-8 pl-3.5 text-subhead bg-[length:12px] bg-[right_12px_center] bg-no-repeat'
 const chevron = {
   backgroundImage:
     "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")",
@@ -183,11 +183,11 @@ function FilterBar({ cards, filters, onChange }: { cards: CardResult[]; filters:
           ))}
         </select>
       )}
-      <button type="button" aria-pressed={filters.pricedOnly} onClick={() => set({ pricedOnly: !filters.pricedOnly })} className={'shrink-0 rounded-full bg-fill px-3.5 py-1.5 text-[15px]' + on(filters.pricedOnly)}>
+      <button type="button" aria-pressed={filters.pricedOnly} onClick={() => set({ pricedOnly: !filters.pricedOnly })} className={'shrink-0 rounded-full bg-fill px-3.5 py-1.5 text-subhead' + on(filters.pricedOnly)}>
         Com preço
       </button>
       {active > 0 && (
-        <button type="button" onClick={() => onChange({ ...NO_FILTERS, sort: filters.sort })} className="shrink-0 px-2 py-1.5 text-[15px] font-semibold text-accent">
+        <button type="button" onClick={() => onChange({ ...NO_FILTERS, sort: filters.sort })} className="shrink-0 px-2 py-1.5 text-subhead font-semibold text-accent">
           Limpar
         </button>
       )}

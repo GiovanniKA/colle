@@ -126,7 +126,7 @@ export function AddToCollection({ card, owned, status: collectionStatus, onAdd, 
                 </div>
               )}
               <div className="space-y-1.5 px-4 py-2.5">
-                <p className="flex justify-between text-sm">
+                <p className="flex justify-between text-footnote">
                   <span>Condição</span>
                   <span className="text-muted">{CONDITION_NAMES[condition]}</span>
                 </p>
@@ -138,7 +138,7 @@ export function AddToCollection({ card, owned, status: collectionStatus, onAdd, 
               </div>
             </FieldGroup>
           ) : (
-            <p className="text-sm text-muted">
+            <p className="text-footnote text-muted">
               {action === 'buy'
                 ? 'Abre a compra com esta carta: valor pago, data, frete e cartas dadas.'
                 : action === 'trade'
@@ -149,7 +149,7 @@ export function AddToCollection({ card, owned, status: collectionStatus, onAdd, 
           <button type="submit" disabled={status === 'saving'} className={`w-full ${BTN_PRIMARY}`}>
             {action === 'buy' ? 'Registrar compra' : action === 'sell' ? 'Registrar venda' : action === 'trade' ? 'Registrar troca' : status === 'saving' ? 'Adicionando…' : 'Adicionar à coleção'}
           </button>
-          <p role="status" className="text-center text-sm empty:hidden">
+          <p role="status" className="text-center text-footnote empty:hidden">
             {status === 'saved' && <span className="font-semibold text-ok">Adicionada à coleção</span>}
             {status === 'error' && <span className="text-muted">Não deu para adicionar. Tente de novo.</span>}
           </p>
@@ -194,7 +194,7 @@ function MoveForm({ item, variants, onCancel, onSave }: {
           </div>
         )}
         <div className="space-y-1.5 px-4 py-2.5">
-          <p className="flex justify-between text-sm">
+          <p className="flex justify-between text-footnote">
             <span>Nova condição</span>
             <span className="text-muted">{CONDITION_NAMES[condition]}</span>
           </p>
@@ -209,7 +209,7 @@ function MoveForm({ item, variants, onCancel, onSave }: {
           {status === 'saving' ? 'Salvando…' : 'Salvar'}
         </button>
       </div>
-      {status === 'error' && <p className="text-right text-sm text-muted">Não deu para salvar. Tente de novo.</p>}
+      {status === 'error' && <p className="text-right text-footnote text-muted">Não deu para salvar. Tente de novo.</p>}
     </div>
   )
 }

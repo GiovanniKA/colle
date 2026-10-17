@@ -75,7 +75,7 @@ export function LineChart({ series, description, height = 150, formatX = shortDa
         </div>
       )}
       {series.length > 1 && (
-        <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+        <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-caption1 text-muted">
           {shown.map((s) => {
             const last = s.points.at(-1)
             return (

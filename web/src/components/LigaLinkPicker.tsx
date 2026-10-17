@@ -58,7 +58,7 @@ export function LigaLinkPicker({ product, language, accessKey, onLinked }: Props
 
   return (
     <div className="mt-3 space-y-2">
-      <p className="text-[15px] text-muted">Qual destes é o seu, em {language === 'EN' ? 'inglês' : 'português'}? Depois disso o preço da Liga atualiza sozinho toda semana.</p>
+      <p className="text-subhead text-muted">Qual destes é o seu, em {language === 'EN' ? 'inglês' : 'português'}? Depois disso o preço da Liga atualiza sozinho toda semana.</p>
       <SearchField value={text} onChange={setText} placeholder="Filtrar pelo nome" />
       {items === null ? (
         <p className="py-4 text-center text-muted" role="status">
@@ -69,7 +69,7 @@ export function LigaLinkPicker({ product, language, accessKey, onLinked }: Props
           {shown.map((item) => (
             <li key={item.pcode} className={ROW}>
               <button type="button" onClick={() => void link(item)} disabled={saving !== null} className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:opacity-60">
-                <span className="min-w-0 flex-1 text-[15px] leading-snug">{saving === item.pcode ? 'Ligando…' : item.name}</span>
+                <span className="min-w-0 flex-1 text-subhead">{saving === item.pcode ? 'Ligando…' : item.name}</span>
                 {item.price_cents !== null && <span className="shrink-0 font-semibold tabular-nums">{formatBRL(item.price_cents)}</span>}
               </button>
             </li>
@@ -77,7 +77,7 @@ export function LigaLinkPicker({ product, language, accessKey, onLinked }: Props
           {shown.length === 0 && <li className="py-4 text-center text-muted">Nada nesta prateleira.</li>}
         </ul>
       )}
-      {error && <p className="text-[15px]">{error}</p>}
+      {error && <p className="text-subhead">{error}</p>}
       <div className="flex gap-4">
         {!everywhere && (
           <button type="button" onClick={() => setEverywhere(true)} className="min-h-11 font-semibold text-accent">

@@ -5,7 +5,7 @@ import { displayProductName, displaySetName, productsApi } from '../sealed/api'
 import { ManualProductForm } from './ManualProductForm'
 import { BTN_TEXT, SearchField } from './ui'
 
-const selectClass = 'shrink-0 appearance-none rounded-full bg-fill py-1.5 pr-8 pl-3.5 text-[15px] bg-[length:12px] bg-[right_12px_center] bg-no-repeat'
+const selectClass = 'shrink-0 appearance-none rounded-full bg-fill py-1.5 pr-8 pl-3.5 text-subhead bg-[length:12px] bg-[right_12px_center] bg-no-repeat'
 const chevron = {
   backgroundImage:
     "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")",
@@ -59,12 +59,12 @@ export function SealedScreen({ onSelect, accessKey = null, version = 0 }: { onSe
           ))}
         </select>
       </div>
-      <p className="mt-3 text-sm text-muted">
+      <p className="mt-3 text-footnote text-muted">
         {groups.reduce((n, g) => n + g.products.length, 0)} produtos. Preços aproximados do TCGplayer, em reais.
       </p>
       {groups.map((g) => (
         <section key={g.setName} className="mt-6">
-          <h2 className="font-display text-xl font-semibold tracking-tight">{displaySetName(g.setName)}</h2>
+          <h2 className="font-display text-title3 font-semibold">{displaySetName(g.setName)}</h2>
           <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
             {g.products.map((p) => (
               <li key={p.id}>
@@ -75,7 +75,7 @@ export function SealedScreen({ onSelect, accessKey = null, version = 0 }: { onSe
         </section>
       ))}
       {accessKey && (
-        <div className="mt-8 rounded-2xl bg-surface p-4 text-[15px]">
+        <div className="mt-8 rounded-card bg-surface p-4 text-subhead">
           <p className="font-semibold">Não achou o produto?</p>
           <p className="mt-1 text-muted">Kits de banca e outros produtos só do Brasil podem ser cadastrados à mão.</p>
           <button type="button" onClick={() => setCreating(true)} className={`mt-1 inline-flex items-center ${BTN_TEXT}`}>
@@ -105,11 +105,11 @@ function ProductTile({ product: p, onSelect }: { product: Product; onSelect: (pr
         {p.image_url ? (
           <img src={p.image_url} alt={p.name} loading="lazy" decoding="async" className="max-h-full max-w-full object-contain drop-shadow-xl" />
         ) : (
-          <span className="text-sm text-muted">Sem foto</span>
+          <span className="text-footnote text-muted">Sem foto</span>
         )}
       </div>
-      <p className="mt-1.5 line-clamp-2 min-h-[2lh] text-sm leading-snug">{displayProductName(p.name)}</p>
-      <p className="text-xs text-muted">{p.kind}</p>
+      <p className="mt-1.5 line-clamp-2 min-h-[2lh] text-footnote">{displayProductName(p.name)}</p>
+      <p className="text-caption1 text-muted">{p.kind}</p>
       {p.price_cents !== null && <p className="mt-0.5 font-semibold">≈ {formatBRL(p.price_cents)}</p>}
     </button>
   )

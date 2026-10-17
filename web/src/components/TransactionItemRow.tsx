@@ -19,11 +19,11 @@ export function TransactionItemRow({ tx }: { tx: Transaction }) {
         <span className="block font-semibold">
           {isTrade ? 'Troca' : tx.kind === 'buy' ? 'Compra' : 'Venda'}, {copies} {copies === 1 ? 'carta' : 'cartas'}
         </span>
-        <span className="line-clamp-2 text-[15px] text-muted">
+        <span className="line-clamp-2 text-subhead text-muted">
           {names(moved)}, {date}
           {tx.place ? `, ${tx.place}` : ''}
         </span>
-        {given.length > 0 && <span className="line-clamp-2 text-[13px] text-muted">Dei: {names(given)}</span>}
+        {given.length > 0 && <span className="line-clamp-2 text-footnote text-muted">Dei: {names(given)}</span>}
       </span>
       <span className="shrink-0 text-right">
         {money > 0 && (
@@ -33,7 +33,7 @@ export function TransactionItemRow({ tx }: { tx: Transaction }) {
           </span>
         )}
         {(tx.kind === 'sell' || given.length > 0) && (
-          <span className={`block text-[13px] ${realized >= 0 ? 'text-ok' : 'text-loss'}`}>{formatSignedBRL(realized)}</span>
+          <span className={`block text-footnote ${realized >= 0 ? 'text-ok' : 'text-loss'}`}>{formatSignedBRL(realized)}</span>
         )}
       </span>
     </li>

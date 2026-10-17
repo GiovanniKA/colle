@@ -22,7 +22,7 @@ function WishPrice({ wish }: { wish: Wish }) {
   return (
     <span className="shrink-0 text-right">
       <span className="block font-semibold tabular-nums">{wish.liga_cents != null ? formatBRL(wish.liga_cents) : 'sem preço'}</span>
-      <span className={`block text-sm tabular-nums ${dropped(wish) ? 'font-semibold text-ok' : 'text-muted'}`}>
+      <span className={`block text-footnote tabular-nums ${dropped(wish) ? 'font-semibold text-ok' : 'text-muted'}`}>
         {dropped(wish)
           ? `↓ ${dropPercent(wish)}% abaixo`
           : wish.target_cents != null
@@ -51,7 +51,7 @@ export function CardWish({ card, wishes, onSave, onRemove }: { card: CardResult;
             <li key={w.id} className={ROW}>
               <span className="min-w-0 flex-1">
                 <span className="block">{wishDetail(w)}</span>
-                <button type="button" onClick={() => setEditing(w)} className={`${BTN_TEXT} min-h-0 text-sm`}>
+                <button type="button" onClick={() => setEditing(w)} className={`${BTN_TEXT} min-h-8 text-footnote`}>
                   Editar
                 </button>
               </span>
@@ -122,7 +122,7 @@ function WishEditor({ card, wish, variants, onClose, onSave, onRemove }: {
           <Segmented label="Versão" size="sm" options={variants.map((v) => ({ value: v, label: variantLabel(v) }))} value={variant} onChange={setVariant} />
         </div>
       )}
-      <p className="mt-3 flex justify-between text-sm">
+      <p className="mt-3 flex justify-between text-footnote">
         <span>Aceito a partir de</span>
         <span>{CONDITION_NAMES[condition]}</span>
       </p>
@@ -134,13 +134,13 @@ function WishEditor({ card, wish, variants, onClose, onSave, onRemove }: {
           <MoneyInput label="Avisar abaixo de" valueCents={target} onChange={setTarget} />
         </FieldGroup>
       </div>
-      <p className="mt-1 text-sm">Vazio: o preço da Liga de hoje. O preço é a oferta mais barata nesta condição ou melhor.</p>
+      <p className="mt-1 text-footnote">Vazio: o preço da Liga de hoje. O preço é a oferta mais barata nesta condição ou melhor.</p>
       {wish && (
         <button type="button" onClick={() => run(() => onRemove(wish))} className={`mt-2 ${BTN_TEXT} text-loss`}>
           Tirar da lista
         </button>
       )}
-      <p aria-live="polite" className="mt-1 text-sm">
+      <p aria-live="polite" className="mt-1 text-footnote">
         {status === 'error' && 'Não deu para salvar. Tente de novo.'}
       </p>
     </BottomPrompt>
@@ -163,7 +163,7 @@ export function WishlistSection({ wishes, onSelect }: { wishes: Wish[]; onSelect
               <CardImage card={w.card} alt="" quality="low" className="w-10 shrink-0" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{w.card.name}</span>
-                <span className="block text-sm text-muted">{wishDetail(w)}</span>
+                <span className="block text-footnote text-muted">{wishDetail(w)}</span>
               </span>
               <WishPrice wish={w} />
             </button>
@@ -179,7 +179,7 @@ export function WishAlert({ wishes }: { wishes: Wish[] }) {
   const count = wishes.filter(dropped).length
   if (count === 0) return null
   return (
-    <a href="#wishlist" className="mb-6 flex items-center justify-between gap-3 rounded-2xl bg-ok-bg px-4 py-3 font-semibold text-ok">
+    <a href="#wishlist" className="mb-6 flex items-center justify-between gap-3 rounded-card bg-ok-bg px-4 py-3 font-semibold text-ok">
       <span>
         {count === 1 ? '1 carta da lista de desejos baixou' : `${count} cartas da lista de desejos baixaram`} na Liga
       </span>

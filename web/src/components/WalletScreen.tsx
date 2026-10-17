@@ -47,11 +47,11 @@ export function WalletScreen({ state, onBuy, onSell, onTrade, onRetry, sealedMov
   return (
     <div>
       <div className="mb-2">
-        <p className="font-display text-[34px] leading-tight font-bold tracking-tight">
+        <p className="font-display text-large-title font-bold">
           {approx && <Approx />}
           {formatBRL(s.market_cents)}
         </p>
-        <p className={`mt-0.5 text-[17px] font-semibold ${profit >= 0 ? 'text-ok' : 'text-loss'}`}>
+        <p className={`mt-0.5 text-body font-semibold ${profit >= 0 ? 'text-ok' : 'text-loss'}`}>
           {formatSignedBRL(profit)}
           {percent !== null && (
             <span className="ml-1">
@@ -59,7 +59,7 @@ export function WalletScreen({ state, onBuy, onSell, onTrade, onRetry, sealedMov
               {Math.abs(percent).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%)
             </span>
           )}
-          <span className="ml-1.5 text-[15px] font-normal text-muted">no total</span>
+          <span className="ml-1.5 text-subhead font-normal text-muted">no total</span>
         </p>
       </div>
 
@@ -80,12 +80,12 @@ export function WalletScreen({ state, onBuy, onSell, onTrade, onRetry, sealedMov
         </li>
       </ul>
       {(s.without_price > 0 || s.without_cost > 0) && (
-        <p className="-mt-4 mb-6 text-[13px] text-muted">
+        <p className="-mt-4 mb-6 text-footnote text-muted">
           {s.without_price > 0 && `${s.without_price} ${s.without_price === 1 ? 'item' : 'itens'} sem preço. `}
           {s.without_cost > 0 && `${s.without_cost} ${s.without_cost === 1 ? 'item' : 'itens'} sem valor pago.`}
         </p>
       )}
-      {approx && <p className="-mt-4 mb-6 text-[13px] text-muted">"≈": parte do valor vem do TCGplayer, convertido em reais.</p>}
+      {approx && <p className="-mt-4 mb-6 text-footnote text-muted">"≈": parte do valor vem do TCGplayer, convertido em reais.</p>}
 
       <div className={`mb-8 grid gap-2 ${onTrade ? 'grid-cols-3' : 'grid-cols-2'}`}>
         <button type="button" onClick={onBuy} className={`${BTN_PRIMARY} px-3 whitespace-nowrap`}>
@@ -120,7 +120,7 @@ function SealedMoveRow({ move }: { move: SealedMove }) {
         <span className="block font-semibold">
           {title}, {move.quantity} {move.quantity === 1 ? 'lacrado' : 'lacrados'}
         </span>
-        <span className="line-clamp-2 text-[15px] text-muted">
+        <span className="line-clamp-2 text-subhead text-muted">
           {displayProductName(move.product_name)} ({move.language === 'EN' ? 'inglês' : 'português'}), {day(move.happened_on)}
         </span>
       </span>
@@ -131,7 +131,7 @@ function SealedMoveRow({ move }: { move: SealedMove }) {
             {formatBRL(move.total_cents)}
           </span>
           {move.realized_pl_cents !== null && (
-            <span className={`block text-[13px] ${move.realized_pl_cents >= 0 ? 'text-ok' : 'text-loss'}`}>{formatSignedBRL(move.realized_pl_cents)}</span>
+            <span className={`block text-footnote ${move.realized_pl_cents >= 0 ? 'text-ok' : 'text-loss'}`}>{formatSignedBRL(move.realized_pl_cents)}</span>
           )}
         </span>
       )}
@@ -151,7 +151,7 @@ function Evolution({ history }: { history: WalletPoint[] }) {
         Evolução
       </h2>
       {history.length < 2 ? (
-        <p className="text-[13px] text-muted">O gráfico aparece a partir do segundo dia de uso.</p>
+        <p className="text-footnote text-muted">O gráfico aparece a partir do segundo dia de uso.</p>
       ) : (
         <LineChart
           description={`Valor de mercado e valor investido de ${history[0].day} a ${history[history.length - 1].day}`}

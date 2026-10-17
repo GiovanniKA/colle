@@ -81,7 +81,7 @@ export function SellForm({
           ))}
         </div>
       </section>
-      {proceeds > 0 && <p className="text-sm text-muted">Você recebe {formatBRL(proceeds - freight)} líquido. O lucro aparece na Carteira depois de salvar.</p>}
+      {proceeds > 0 && <p className="text-footnote text-muted">Você recebe {formatBRL(proceeds - freight)} líquido. O lucro aparece na Carteira depois de salvar.</p>}
     </FormShell>
   )
 }

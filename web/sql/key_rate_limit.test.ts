@@ -12,19 +12,30 @@ describe('wrong-key rate limit (migration 0017)', () => {
     KEY = (await db.query<{ key: string }>('select new_access_key() as key')).rows[0].key
   })
 
-  it('blocks after 10 wrong keys in a minute, even the right key', async () => {
+  it('blocks wrong keys after 10 in a minute, but the right key still enters (migration 0033)', async () => {
     for (let i = 0; i < 10; i++) {
       const [row] = await asAnon<{ ok: boolean }>(db, 'select check_access($1) as ok', ['errada'])
       expect(row.ok).toBe(false)
     }
-    await expect(asAnon(db, 'select check_access($1)', [KEY])).rejects.toThrow('Muitas tentativas')
+    await expect(asAnon(db, 'select check_access($1)', ['errada'])).rejects.toThrow('Muitas tentativas')
+    const [row] = await asAnon<{ ok: boolean }>(db, 'select check_access($1) as ok', [KEY])
+    expect(row.ok).toBe(true)
+  })
+
+  it('blocks wrong keys from everywhere after 200 in a minute, never the right key (migration 0033)', async () => {
+    // As if 200 wrong keys came this minute from many places: this IP's own group is still empty.
+    await db.exec(`select setval('key_fail_all', floor(extract(epoch from clock_timestamp()) / 60)::bigint * 1000 + 200)`)
+    await expect(asAnon(db, 'select check_access($1)', ['errada'])).rejects.toThrow('Muitas tentativas')
+    const [row] = await asAnon<{ ok: boolean }>(db, 'select check_access($1) as ok', [KEY])
+    expect(row.ok).toBe(true)
   })
 
   it('counts wrong keys even when the call fails with "Chave inválida"', async () => {
     for (let i = 0; i < 10; i++) {
       await expect(asAnon(db, 'select collection_list($1)', ['errada'])).rejects.toThrow('Chave inválida')
     }
-    await expect(asAnon(db, 'select collection_list($1)', [KEY])).rejects.toThrow('Muitas tentativas')
+    await expect(asAnon(db, 'select collection_list($1)', ['errada'])).rejects.toThrow('Muitas tentativas')
+    await asAnon(db, 'select collection_list($1)', [KEY]) // the right key still works
   })
 
   it('the right key alone never blocks', async () => {

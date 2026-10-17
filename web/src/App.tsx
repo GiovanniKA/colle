@@ -169,8 +169,8 @@ export default function App() {
       {/* Under a full-screen page, the tabs are out of reach (VoiceOver can't wander behind it). */}
       <div inert={overlayOpen || undefined}>
       <div hidden={tab !== 'search'}>
-        <header className="sticky top-0 z-10 -mx-4 bg-bg/85 px-4 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-3 backdrop-blur-xl">
-          <h1 className="mb-3 font-display text-[34px] leading-tight font-bold tracking-tight">Buscar</h1>
+        <header className="glass-bar sticky top-0 z-10 -mx-4 px-4 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-3">
+          <h1 className="mb-3 font-display text-large-title font-bold">Buscar</h1>
           <div className="mb-3">
             <Segmented label="O que buscar" options={[{ value: 'cards', label: 'Cartas' }, { value: 'sealed', label: 'Lacrados' }]} value={searchKind} onChange={setSearchKind} />
           </div>
@@ -187,7 +187,7 @@ export default function App() {
       <div hidden={tab !== 'collection'} className="mx-auto max-w-2xl">
         <header className="pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-4">
           <div className="flex items-center justify-between">
-            <h1 className="font-display text-[34px] leading-tight font-bold tracking-tight">Coleção</h1>
+            <h1 className="font-display text-large-title font-bold">Coleção</h1>
             {collection.state.status === 'ready' && accessKey && (
               <button type="button" onClick={() => setShowShop(true)} className={BTN_TEXT}>
                 Lojinha
@@ -213,7 +213,7 @@ export default function App() {
       </div>
       <div hidden={tab !== 'wallet'} className="mx-auto max-w-2xl">
         <header className="pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-4">
-          <h1 className="font-display text-[34px] leading-tight font-bold tracking-tight">Carteira</h1>
+          <h1 className="font-display text-large-title font-bold">Carteira</h1>
         </header>
         <main>
           <WalletScreen

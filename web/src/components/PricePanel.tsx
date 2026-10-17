@@ -72,11 +72,11 @@ export function PricePanel({ card, quotes, ready, pending = [], onRequest, acces
         <>
           {headline && shownVariant && (
             <div>
-              <p className="font-display text-[34px] leading-none font-bold tracking-tight">
+              <p className="font-display text-large-title leading-none font-bold">
                 {headline.source === 'tcgplayer' && <Approx />}
                 {formatBRL(headline.price_cents)}
               </p>
-              <p className="mt-1.5 text-[15px] text-muted">
+              <p className="mt-1.5 text-subhead text-muted">
                 {versionPrefix(card, shownVariant)}
                 {perCondition ? 'NM, ' : ''}
                 {SOURCE_LABELS[headline.source]}
@@ -86,7 +86,7 @@ export function PricePanel({ card, quotes, ready, pending = [], onRequest, acces
           {accessKey && <PriceHistory card={card} accessKey={accessKey} variant={shownVariant} load={loadHistory} />}
 
           {!hasLiga && (
-            <div className="mt-5 rounded-2xl bg-surface p-4 text-[15px]" role="status">
+            <div className="mt-5 rounded-card bg-surface p-4 text-subhead" role="status">
               <p className="font-semibold">{isPending ? 'Buscando o preço na Liga' : 'Sem preço da Liga ainda'}</p>
               <p className="mt-1 text-muted">
                 {isPending
@@ -107,7 +107,7 @@ export function PricePanel({ card, quotes, ready, pending = [], onRequest, acces
 
           {variants.map((v) => (
             <div key={v} className="mt-6">
-              <h4 className="text-[15px] text-muted">
+              <h4 className="text-subhead text-muted">
                 {versionPrefix(card, v) ? `${variantLabel(v)} na Liga` : 'Na Liga'}, menor preço por condição
               </h4>
               <ul className="mt-1" aria-label={`Liga, ${variantLabel(v)}, por condição`}>
@@ -125,18 +125,18 @@ export function PricePanel({ card, quotes, ready, pending = [], onRequest, acces
               </ul>
             </div>
           ))}
-          {variants.length > 0 && <p className="mt-1 text-xs text-muted">Qualquer idioma, coletado em {day(byCondition[0].collected_at)}</p>}
+          {variants.length > 0 && <p className="mt-1 text-caption1 text-muted">Qualquer idioma, coletado em {day(byCondition[0].collected_at)}</p>}
 
           {extra.length > 0 && (
             <div className="mt-6">
-              <h4 className="text-[15px] text-muted">Outras referências</h4>
+              <h4 className="text-subhead text-muted">Outras referências</h4>
               <ul className="mt-1">
                 {extra.map((q) => (
                   <li key={`${q.variant}-${q.source}-${q.kind}`} className={row}>
                     <span className="min-w-0">
                       {versionPrefix(card, q.variant)}
                       {SOURCE_LABELS[q.source]}
-                      <span className="block text-xs text-muted">
+                      <span className="block text-caption1 text-muted">
                         {q.kind === 'market' ? 'Preço de mercado' : 'Menor preço'}
                         {q.source === 'liga' ? ', qualquer condição' : ''}, {day(q.collected_at)}
                       </span>
@@ -197,7 +197,7 @@ export function PriceChange({ points }: { points: { x: number; y: number }[] }) 
   if (!first || !last || last.x - first.x < 86_400_000) return null
   const change = last.y - first.y
   return (
-    <p className={`text-sm font-semibold ${change >= 0 ? 'text-ok' : 'text-loss'}`}>
+    <p className={`text-subhead font-semibold ${change >= 0 ? 'text-ok' : 'text-loss'}`}>
       {change >= 0 ? '+' : '−'}
       {formatBRL(Math.abs(change))} ({change >= 0 ? '+' : '−'}
       {Math.abs((change / first.y) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%){' '}

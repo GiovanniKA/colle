@@ -27,6 +27,7 @@ describe('PublicShop', () => {
     expect(screen.getByText(/Preços de 07\/10\/2026/)).toBeInTheDocument()
     expect(screen.getByText(/R\$\s1\.111,00/)).toBeInTheDocument()
     expect(screen.getByText(/Liga R\$\s1\.234,56/)).toBeInTheDocument()
+    expect(screen.getByText('Valores "Liga": Fonte: LigaPokémon')).toBeInTheDocument() // the Liga's authorization asks for it
     expect(screen.getByText('A combinar')).toBeInTheDocument()
     expect(screen.getByText(/#199 · Foil · NM · 2 un\./)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Gerar imagem' })).toBeInTheDocument()

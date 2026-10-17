@@ -79,10 +79,13 @@ describe('lojinha (migration 0022)', () => {
     expect((await rpc<Shop>(db, 'shop_get', [key])).items).toEqual([])
   })
 
-  it('counts wrong codes in the same limit as wrong keys', async () => {
+  it('counts wrong codes in the same limit as wrong keys; the right code and key still enter (migration 0033)', async () => {
+    const { token } = await rpc<{ token: string }>(db, 'shop_publish', [key, 3])
     for (let i = 0; i < 10; i++) await expect(rpc(db, 'shop_public', ['chute'])).rejects.toThrow(/expirou/)
     await expect(rpc(db, 'shop_public', ['chute'])).rejects.toThrow(/Muitas tentativas/)
-    await expect(rpc(db, 'check_access', [key])).rejects.toThrow(/Muitas tentativas/)
+    await expect(rpc(db, 'check_access', ['errada'])).rejects.toThrow(/Muitas tentativas/)
+    expect(await rpc(db, 'check_access', [key])).toBe(true)
+    expect(await rpc(db, 'shop_public', [token])).toHaveProperty('items')
   })
 
   it('keeps the shop tables private', async () => {

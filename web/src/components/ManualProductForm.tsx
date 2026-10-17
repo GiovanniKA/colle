@@ -5,7 +5,7 @@ import { MoneyInput } from './MoneyInput'
 import { FIELD_ROW, FieldGroup, FormShell } from './MovementForm'
 
 const KINDS = ['Kit', 'Blister', 'Deck', 'Lata', 'Caixa especial', 'Booster Box', 'ETB', 'Outro']
-const INPUT = 'min-w-0 flex-1 bg-transparent text-right text-base outline-none placeholder:text-muted'
+const INPUT = 'min-w-0 flex-1 bg-transparent text-right text-callout outline-none placeholder:text-muted'
 
 type Props = { accessKey: string; onClose: () => void; onCreated: (product: Product) => void }
 
@@ -40,7 +40,7 @@ export function ManualProductForm({ accessKey, onClose, onCreated }: Props) {
         </label>
         <label className={FIELD_ROW}>
           <span>Tipo</span>
-          <select value={kind} onChange={(e) => setKind(e.target.value)} className="bg-transparent text-right text-base text-muted outline-none">
+          <select value={kind} onChange={(e) => setKind(e.target.value)} className="bg-transparent text-right text-callout text-muted outline-none">
             {KINDS.map((k) => (
               <option key={k}>{k}</option>
             ))}
@@ -54,7 +54,7 @@ export function ManualProductForm({ accessKey, onClose, onCreated }: Props) {
       <FieldGroup>
         <MoneyInput label="Valor que você acha que vale" valueCents={typed} onChange={setTyped} />
       </FieldGroup>
-      <p className="px-4 text-sm text-muted">
+      <p className="px-4 text-footnote text-muted">
         O valor que você digita aparece só como informação e não entra na carteira. O valor de verdade vem da Liga: depois de salvar, toque em
         "Escolher na Liga".
       </p>
