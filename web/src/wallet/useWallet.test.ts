@@ -12,6 +12,7 @@ function fakeApi(overrides: Partial<WalletApi> = {}): WalletApi {
     history: vi.fn(async () => []),
     recordBuy: vi.fn(async () => ({ transaction_id: 2, allocated: [], fell_back_to_equal: false })),
     recordSell: vi.fn(async () => ({ transaction_id: 3, realized_pl_cents: 500 })),
+    recordTrade: vi.fn(async () => ({ transaction_id: 4, realized_pl_cents: 0, fell_back_to_equal: false })),
     ...overrides,
   }
 }

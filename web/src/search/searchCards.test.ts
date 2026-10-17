@@ -41,6 +41,13 @@ describe('searchCards', () => {
     expect(calls.some((c) => c[0] === 'ilike')).toBe(false)
   })
 
+  it('limits the search to one set when a set is chosen, even without a name', async () => {
+    const { client, calls } = fakeClient({ data: [], error: null })
+    await searchCards({ ...none, setId: 'sv03.5' }, client)
+    expect(calls).toContainEqual(['eq', 'set_id', 'sv03.5'])
+    expect(calls.some((c) => c[0] === 'ilike')).toBe(false)
+  })
+
   it('orders newest set first, then by number, and asks for 501 rows', async () => {
     const { client, calls } = fakeClient({ data: [], error: null })
     await searchCards({ ...none, name: 'pikachu' }, client)

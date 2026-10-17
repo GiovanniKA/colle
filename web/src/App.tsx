@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AddToCollection } from './components/AddToCollection'
 import { BuyForm } from './components/BuyForm'
+import { TradeForm } from './components/TradeForm'
 import { SellForm } from './components/SellForm'
 import { WalletScreen } from './components/WalletScreen'
 import { LigaCaptureBanner } from './components/LigaCaptureBanner'
@@ -9,10 +10,10 @@ import { SealedScreen } from './components/SealedScreen'
 import { CardShop, ShopScreen } from './components/ShopScreen'
 import { CardWish } from './components/Wishlist'
 import { useWishlist } from './wishlist/api'
-import { BTN_TEXT, Segmented } from './components/ui'
+import { BTN_TEXT, Segmented, GUTTER, BLEED, SearchField } from './components/ui'
 import { ProductPage } from './components/ProductPage'
 import { LigaProductBanner } from './components/LigaProductBanner'
-import { forgetProductTarget, productsApi, productValue, readLigaProductCapture, type ProductItem } from './sealed/api'
+import { forgetProductTarget, productsApi, productValue, readLigaProductCapture, type Language, type ProductItem } from './sealed/api'
 import { itemValue } from './prices/valuation'
 import type { Product } from './sealed/products'
 import { forgetMypTarget, readMypCapture, type MypCapture } from './prices/myp'
@@ -21,7 +22,7 @@ import { CardFull } from './components/CardFull'
 import { CardSheet } from './components/CardSheet'
 import { CollectionScreen } from './components/CollectionScreen'
 import { Results } from './components/Results'
-import { SearchBar } from './components/SearchBar'
+import { SetPicker } from './components/SetPicker'
 import { TabBar, type Tab } from './components/TabBar'
 import { ownedCopies, useCollection } from './collection/useCollection'
 import { useWallet } from './wallet/useWallet'
@@ -35,17 +36,19 @@ import { useViewMode } from './search/useViewMode'
 import { NO_FILTERS, type Filters } from './search/filters'
 
 type Detail = { card: CardResult; full: boolean; variant?: Variant } | null
-type MovementForm = { kind: 'buy' | 'sell' | 'trade'; card?: CardResult } | null
+type MovementForm = { kind: 'buy' | 'sell' | 'trade'; card?: CardResult; product?: { product: Product; language: Language } } | null
 
 export default function App() {
   const { state, run, retry, browseLatest } = useSearch()
   useEffect(browseLatest, [browseLatest])
   const [viewMode, setViewMode] = useViewMode()
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
+  const [text, setText] = useState('')
+  const [setId, setSetId] = useState<string | null>(null)
   // A new search keeps the chosen order but clears the filters (they depend on what was found).
-  const search = (text: string) => {
+  const search = (text: string, setId: string | null) => {
     setFilters((f) => ({ ...NO_FILTERS, sort: f.sort }))
-    run(text)
+    run(text, setId)
   }
   const [detail, setDetail] = useState<Detail>(null)
   const [form, setForm] = useState<MovementForm>(null)
@@ -156,25 +159,42 @@ export default function App() {
     collection.retry()
     if (collection.state.status === 'ready') refreshPrices(collection.state.items.map((i) => i.card_id))
   }
-  const startMovement = (kind: 'buy' | 'sell' | 'trade', card?: CardResult) => {
+  const startMovement = (kind: 'buy' | 'sell' | 'trade', card?: CardResult, product?: { product: Product; language: Language }) => {
     setDetail(null)
-    setForm({ kind, card })
+    setProduct(null)
+    setForm({ kind, card, product })
     setTab('wallet')
   }
 
   const owned = detail ? ownedCopies(collection.state, detail.card.id) : []
 
   return (
-    <div className="mx-auto min-h-dvh max-w-5xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+    <div className={`mx-auto min-h-dvh max-w-[1680px] ${GUTTER} pb-[calc(6rem+env(safe-area-inset-bottom))]`}>
       {/* Under a full-screen page, the tabs are out of reach (VoiceOver can't wander behind it). */}
       <div inert={overlayOpen || undefined}>
       <div hidden={tab !== 'search'}>
-        <header className="glass-bar sticky top-0 z-10 -mx-4 px-4 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-3">
-          <h1 className="mb-3 font-display text-large-title font-bold">Buscar</h1>
-          <div className="mb-3">
-            <Segmented label="O que buscar" options={[{ value: 'cards', label: 'Cartas' }, { value: 'sealed', label: 'Lacrados' }]} value={searchKind} onChange={setSearchKind} />
+        <header className={`glass-bar sticky top-0 z-10 mb-3 ${BLEED} pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-4`}>
+          <h1 className="mb-3 text-center font-display text-large-title font-bold">Buscar</h1>
+          {/* The controls keep a comfortable width, centered; the results below use the whole window. */}
+          <div className="mx-auto max-w-2xl">
+            <div className="mb-3">
+              <Segmented label="O que buscar" options={[{ value: 'cards', label: 'Cartas' }, { value: 'sealed', label: 'Lacrados' }]} value={searchKind} onChange={setSearchKind} />
+            </div>
+            {searchKind === 'cards' && (
+              <>
+                <SearchField value={text} onChange={setText} placeholder="Nome ou número da carta" onSubmit={() => search(text, setId)} />
+                <div className="mt-3 flex justify-center">
+                  <SetPicker
+                    value={setId}
+                    onChange={(id) => {
+                      setSetId(id)
+                      search(text, id)
+                    }}
+                  />
+                </div>
+              </>
+            )}
           </div>
-          {searchKind === 'cards' && <SearchBar onSearch={search} />}
         </header>
         <main>
           {searchKind === 'cards' ? (
@@ -184,7 +204,7 @@ export default function App() {
           )}
         </main>
       </div>
-      <div hidden={tab !== 'collection'} className="mx-auto max-w-2xl">
+      <div hidden={tab !== 'collection'} className="mx-auto max-w-4xl">
         <header className="pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-4">
           <div className="flex items-center justify-between">
             <h1 className="font-display text-large-title font-bold">Coleção</h1>
@@ -211,7 +231,7 @@ export default function App() {
           />
         </main>
       </div>
-      <div hidden={tab !== 'wallet'} className="mx-auto max-w-2xl">
+      <div hidden={tab !== 'wallet'} className="mx-auto max-w-4xl">
         <header className="pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-4">
           <h1 className="font-display text-large-title font-bold">Carteira</h1>
         </header>
@@ -268,8 +288,22 @@ export default function App() {
         </CardFull>
       )}
 
-      {(form?.kind === 'buy' || form?.kind === 'trade') && (
-        <BuyForm quotes={priceBook.quotes} onCards={ensurePrices} firstCard={form.card} onSubmit={wallet.recordBuy} onDone={afterMovement} trade={form.kind === 'trade'} />
+      {form?.kind === 'buy' && <BuyForm quotes={priceBook.quotes} onCards={ensurePrices} firstCard={form.card} onSubmit={wallet.recordBuy} onDone={afterMovement} />}
+      {form?.kind === 'trade' && (
+        <TradeForm
+          quotes={priceBook.quotes}
+          ownedCards={collection.state.status === 'ready' ? collection.state.items : []}
+          ownedProducts={productItems}
+          onCards={ensurePrices}
+          ligaPrices={accessKey ? (id) => productsApi().ligaLatest(accessKey, id) : undefined}
+          firstCard={form.card}
+          firstProduct={form.product}
+          onSubmit={wallet.recordTrade}
+          onDone={() => {
+            afterMovement()
+            loadProducts()
+          }}
+        />
       )}
       {form?.kind === 'sell' && (
         <SellForm
@@ -288,6 +322,7 @@ export default function App() {
           owned={productItems.filter((i) => i.product_id === product.id)}
           onChanged={reloadProducts}
           onSetQuantity={setProductQuantity}
+          onTrade={(language) => startMovement('trade', undefined, { product, language })}
           onBack={() => setProduct(null)}
           onProductChanged={(changed) => {
             setProduct(changed)

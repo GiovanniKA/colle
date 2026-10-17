@@ -30,6 +30,8 @@ export type ProductMovement = {
   realized_pl_cents: number | null
   happened_on: string
   place: string | null
+  /** Part of a trade (0035): shown inside it in the wallet history. */
+  transaction_id?: number | null
 }
 
 export type LigaProduct = { pcode: number; name: string; language: Language; price_cents: number | null; image_url: string | null; url: string }

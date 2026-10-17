@@ -61,72 +61,22 @@ def product_row(product: dict, group: dict, usd: dict[int, float], rate: float, 
     }
 
 
-def cut_white(image: bytes, trim: bool = True, max_side: int = 700) -> bytes:
-    """Product photo on white -> PNG with the white around it transparent, trimmed to the product.
-
-    - Background: almost pure white connected to the border (TCGplayer's backdrop is pure white;
-      white cardboard and box faces are a shade darker, so they stay).
-    - Product: solid shapes, so background pixels lying between product pixels on both their row
-      and their column go back to the product (white parts that touch the photo's edge).
-    - Hang holes: big, flat, pure-white areas enclosed in the top quarter (blisters) go too.
-    - Edges: the light fringe left by the photo's anti-aliasing fades out instead of a white line.
-    """
+def plain_photo(image: bytes, max_side: int = 700) -> bytes:
+    """TCGplayer's photo as it is (never cut out: white boxes and blisters lose their edges), only
+    with the outer white margin trimmed, some air left around the product, and made smaller (JPEG).
+    The app shows it on a light plate that the white backdrop blends into."""
     import io
 
-    import numpy as np
-    from PIL import Image, ImageDraw
+    from PIL import Image, ImageChops
 
     img = Image.open(io.BytesIO(image)).convert("RGB")
+    box = ImageChops.difference(img, Image.new("RGB", img.size, "white")).point(lambda v: 255 if v > 10 else 0).getbbox()
+    if box:
+        pad = round(max(box[2] - box[0], box[3] - box[1]) * 0.04)
+        img = img.crop((max(box[0] - pad, 0), max(box[1] - pad, 0), min(box[2] + pad, img.width), min(box[3] + pad, img.height)))
     img.thumbnail((max_side, max_side), Image.LANCZOS)
-    rgb = np.asarray(img).astype(np.float32)
-    h, w = rgb.shape[:2]
-    whiteness = rgb.min(axis=2)
-
-    # 255 = near white, 0 = product. Flood from the border marks the background as 128.
-    mask = Image.fromarray(np.where(whiteness > 248, 255, 0).astype(np.uint8)).copy()  # copy: writable
-    step = max(1, min(w, h) // 40)
-    for x, y in [(x, y) for x in range(0, w, step) for y in (0, h - 1)] + [(x, y) for y in range(0, h, step) for x in (0, w - 1)]:
-        if mask.getpixel((x, y)) == 255:
-            ImageDraw.floodfill(mask, (x, y), 128)
-    m = np.asarray(mask).copy()
-    background = m == 128
-    product = ~background
-    rows = (np.cumsum(product, 1) > 0) & (np.cumsum(product[:, ::-1], 1)[:, ::-1] > 0)
-    cols = (np.cumsum(product, 0) > 0) & (np.cumsum(product[::-1], 0)[::-1] > 0)
-    inside = background & rows & cols
-    background &= ~inside
-    m[inside] = 0
-
-    # Enclosed white in the top quarter: a hang hole when big enough and flat pure white.
-    top = int(h * 0.25)
-    for y in range(0, top, 3):
-        for x in range(0, w, 3):
-            if m[y, x] != 255:
-                continue
-            region = Image.fromarray(m).copy()
-            ImageDraw.floodfill(region, (x, y), 64)
-            area = np.asarray(region) == 64
-            size = int(area.sum())
-            if 0.003 * h * w <= size <= 0.05 * h * w and whiteness[area].mean() >= 247:
-                background |= area
-            m[area] = 1  # seen
-
-    alpha = np.where(background, 0.0, 255.0)
-    # Fringe: product pixels within 2 px of the background fade by how white they are.
-    near_bg = np.zeros_like(background)
-    for dy in range(-2, 3):
-        for dx in range(-2, 3):
-            near_bg |= np.roll(np.roll(background, dy, 0), dx, 1)
-    ring = near_bg & ~background
-    alpha[ring] = np.clip((255.0 - whiteness[ring]) * 255.0 / 110.0, 0, 255)
-    a = alpha[..., None] / 255.0
-    # Take the white out of the faded colors (so they don't glow on a dark screen).
-    rgb = np.where(a > 0, np.clip((rgb - 255.0 * (1 - a)) / np.maximum(a, 1e-3), 0, 255), 0)
-    out_img = Image.fromarray(np.dstack([rgb, alpha]).astype(np.uint8), "RGBA")
-    if trim and (box := out_img.getchannel("A").getbbox()):
-        out_img = out_img.crop(box)
     out = io.BytesIO()
-    out_img.save(out, "PNG", optimize=True)
+    img.save(out, "JPEG", quality=86, optimize=True)
     return out.getvalue()
 
 
@@ -149,26 +99,27 @@ def collect(rate: float, fx_date: str) -> list[dict]:
     return rows
 
 
-def cut_photos(db, rows: list[dict]) -> None:
-    """Photos without the white background, made once per product and kept in Storage ("sealed")."""
+def store_photos(db, rows: list[dict]) -> None:
+    """The products' photos, made once per product and kept in Storage ("sealed"): TCGplayer's own
+    don't allow the lojinha's "Gerar imagem" (no CORS)."""
     bucket = db.storage.from_("sealed")
-    # "--refazer-fotos" cuts every photo again (after the cut itself improves).
+    # "--refazer-fotos" makes every photo again.
     done = set() if "--refazer-fotos" in sys.argv else {f["name"] for f in bucket.list("", {"limit": 10000})}
     made = failed = 0
     for row in rows:
-        name = f"{row['id']}.png"
+        name = f"{row['id']}.jpg"
         if row["image_url"] and name not in done:
             try:
                 photo = httpx.get(row["image_url"].replace("_400w", "_in_1000x1000"), headers=HEADERS, timeout=60)
                 photo.raise_for_status()
-                bucket.upload(name, cut_white(photo.content), {"content-type": "image/png", "upsert": "true"})
+                bucket.upload(name, plain_photo(photo.content), {"content-type": "image/jpeg", "upsert": "true"})
                 done.add(name)
                 made += 1
             except Exception:  # the TCGplayer photo stays
                 failed += 1
         if name in done:
             row["image_url"] = bucket.get_public_url(name).rstrip("?")
-    print(f"Fotos recortadas: {made} novas, {failed} falharam, {len(done)} no total.")
+    print(f"Fotos: {made} novas, {failed} falharam, {len(done)} no total.")
 
 
 def main() -> int:
@@ -183,9 +134,9 @@ def main() -> int:
     now = datetime.now(timezone.utc).isoformat()
     db = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"])
     try:
-        cut_photos(db, rows)
+        store_photos(db, rows)
     except Exception as error:  # photos are extra: the week's prices still go in, with TCGplayer's photos
-        print(f"Fotos recortadas: erro {error}")
+        print(f"Fotos: erro {error}")
     for i in range(0, len(rows), 500):
         db.table("products").upsert([{**r, "updated_at": now} for r in rows[i:i + 500]]).execute()
     print(f"Lacrados: {len(rows)} produtos ({sum(1 for r in rows if r['price_cents'])} com preço). PTAX {rate} ({rate_date}).")

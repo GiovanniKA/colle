@@ -8,7 +8,24 @@ export const BTN_TEXT = 'min-h-11 px-1 font-semibold text-accent'
 /** A list row with a hairline under it (none after the last one). */
 export const ROW = 'flex items-center gap-3 border-b border-border py-3 last:border-0'
 
+/** Page side margins: grow with the window (16 / 24 / 40 px). BLEED undoes them for edge-to-edge rows. */
+export const GUTTER = 'px-4 sm:px-6 lg:px-10'
+export const BLEED = '-mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10'
+
+/** Card grids: as many columns as fit the window, each card at least 6.25 rem (8.5 rem on wider screens). */
+export const CARD_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-x-3 gap-y-4 sm:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]'
+
 /** Section title inside a screen ("Na sua coleção", "Histórico"...). */
+/** Pill-shaped <select> of the filter rows (with SELECT_CHEVRON as its style). */
+export const SELECT_PILL =
+  'field-sizing-content max-w-full shrink-0 appearance-none truncate rounded-full bg-fill py-1.5 pr-8 pl-3.5 text-subhead bg-[length:12px] bg-[right_12px_center] bg-no-repeat'
+export const SELECT_CHEVRON = {
+  backgroundImage:
+    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")",
+}
+/** Chosen filter: tinted gold. */
+export const SELECT_ON = ' !bg-accent/15 font-semibold text-accent'
+
 export const SECTION_TITLE = 'font-display text-title2 font-bold'
 
 type SegmentedProps<T extends string> = {
@@ -179,5 +196,18 @@ export function BottomPrompt({ title, children, action, onClose, closeLabel }: B
         </div>
       </div>
     </section>
+  )
+}
+
+type ProductPhotoProps = { src: string | null; alt?: string; className?: string; lazy?: boolean }
+
+/** A sealed product's photo, never cut out: on a light plate the photo's white backdrop multiplies
+ * into, so white boxes and blisters keep their edges in both themes. Size and radius via className. */
+export function ProductPhoto({ src, alt = '', className = '', lazy = false }: ProductPhotoProps) {
+  if (!src) return <div className={`flex items-center justify-center bg-placeholder text-footnote text-muted ${className}`}>{alt && 'Sem foto'}</div>
+  return (
+    <div className={`isolate flex items-center justify-center overflow-hidden bg-plate ${className}`}>
+      <img src={src} alt={alt} loading={lazy ? 'lazy' : undefined} decoding="async" className="max-h-full max-w-full object-contain mix-blend-multiply" />
+    </div>
   )
 }

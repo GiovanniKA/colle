@@ -10,7 +10,7 @@ import { PriceChange } from './PricePanel'
 import { MoneyInput } from './MoneyInput'
 import { DateField, FIELD_ROW, FieldGroup, PlaceField } from './MovementForm'
 import { Approx } from './Approx'
-import { BTN_PRIMARY, BTN_TEXT, ROW, SECTION_TITLE, Segmented, Stepper } from './ui'
+import { BTN_PRIMARY, BTN_TEXT, ProductPhoto, ROW, SECTION_TITLE, Segmented, Stepper } from './ui'
 
 type Props = {
   product: Product
@@ -23,20 +23,23 @@ type Props = {
   onSetQuantity?: (id: string, quantity: number) => Promise<void>
   /** The product changed in the database (a hand-registered one linked to the Liga gets its name and photo). */
   onProductChanged?: (product: Product) => void
+  /** "Troquei": opens the trade form with this product (given if owned in that language). */
+  onTrade?: (language: Language) => void
 }
 
-type Action = 'have' | 'buy' | 'sell'
+type Action = 'have' | 'buy' | 'sell' | 'trade'
 const ACTIONS: { value: Action; label: string }[] = [
   { value: 'have', label: 'Já tenho' },
   { value: 'buy', label: 'Comprei' },
   { value: 'sell', label: 'Vendi' },
+  { value: 'trade', label: 'Troquei' },
 ]
 const KIND_LABEL: Record<ProductMovement['kind'], string> = { add: 'Adicionado', buy: 'Compra', sell: 'Venda' }
 const today = () => new Date().toLocaleDateString('sv-SE')
 const day = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('pt-BR')
 
 /** A sealed product: one price (Liga in the chosen language, or the converted TCGplayer one) and what you did with it. */
-export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSetQuantity, onProductChanged }: Props) {
+export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSetQuantity, onProductChanged, onTrade }: Props) {
   const api = productsApi()
   const [language, setLanguage] = useState<Language>(owned[0]?.language ?? 'EN')
   const [liga, setLiga] = useState<Awaited<ReturnType<typeof api.ligaLatest>>>([])
@@ -72,11 +75,7 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSe
       onBack={onBack}
       hero={
         <>
-          {product.image_url ? (
-            <img src={product.image_url} alt={name} className="mx-auto mt-2 max-h-72 w-auto max-w-[80%] object-contain drop-shadow-2xl" />
-          ) : (
-            <div className="mx-auto mt-2 flex h-48 items-center justify-center text-muted">Sem foto</div>
-          )}
+          <ProductPhoto src={product.image_url} alt={name} className="mx-auto mt-2 aspect-square w-full max-w-72 rounded-card p-4" />
       <div className="mt-6">
             <p className="text-subhead text-muted">{displaySetName(product.set_name)}</p>
             <h2 id="product-title" className="font-display text-title1 font-bold">
@@ -155,6 +154,7 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSe
       ) : (
         <Actions
           onSetQuantity={onSetQuantity}
+          onTrade={onTrade}
           owned={owned}
           product={product}
           language={language}
@@ -176,7 +176,7 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSe
             {movements.map((m) => (
               <li key={m.id} className={ROW}>
                 <span className="flex-1">
-                  {KIND_LABEL[m.kind]}, {m.quantity} em {m.language === 'EN' ? 'inglês' : 'português'}
+                  {m.transaction_id ? 'Troca' : KIND_LABEL[m.kind]}, {m.quantity} em {m.language === 'EN' ? 'inglês' : 'português'}
                   <span className="block text-caption1 text-muted">
                     {day(m.happened_on)}
                     {m.place ? `, ${m.place}` : ''}
@@ -198,18 +198,18 @@ export function ProductPage({ product, accessKey, owned, onChanged, onBack, onSe
 }
 
 /** "Já tenho" (no money), "Comprei" (paid, becomes cost) and "Vendi" (received, realizes profit). */
-function Actions({ product, language, item, owned, accessKey, onDone, onSetQuantity }: { product: Product; language: Language; item?: ProductItem; owned: ProductItem[]; accessKey: string; onDone: () => void; onSetQuantity?: (id: string, quantity: number) => Promise<void> }) {
+function Actions({ product, language, item, owned, accessKey, onDone, onSetQuantity, onTrade }: { product: Product; language: Language; item?: ProductItem; owned: ProductItem[]; accessKey: string; onDone: () => void; onSetQuantity?: (id: string, quantity: number) => Promise<void>; onTrade?: (language: Language) => void }) {
   const [chosen, setAction] = useState<Action>('have')
   const [quantity, setQuantity] = useState(1)
   const [total, setTotal] = useState(0)
   const [date, setDate] = useState(today)
   const [place, setPlace] = useState('')
   const [status, setStatus] = useState<{ kind: 'idle' | 'saving' } | { kind: 'done' | 'error'; text: string }>({ kind: 'idle' })
-  const actions = item ? ACTIONS : ACTIONS.filter((a) => a.value !== 'sell')
+  const actions = ACTIONS.filter((a) => (a.value !== 'sell' || item) && (a.value !== 'trade' || onTrade))
   // "Vendi" disappears when nothing is left (or in another language): never keep it selected.
   const action: Action = actions.some((a) => a.value === chosen) ? chosen : 'have'
   const max = action === 'sell' ? (item?.quantity ?? 0) : 9999
-  const needsMoney = action !== 'have'
+  const needsMoney = action === 'buy' || action === 'sell'
   const count = owned.reduce((n, i) => n + i.quantity, 0)
   const lang = language === 'EN' ? 'inglês' : 'português'
 
@@ -267,22 +267,33 @@ function Actions({ product, language, item, owned, accessKey, onDone, onSetQuant
             setStatus({ kind: 'idle' })
           }}
         />
-        <FieldGroup>
-          <div className={FIELD_ROW}>
-            <span>Quantidade</span>
-            <Stepper value={quantity} onChange={setQuantity} max={max} name={product.name} />
-          </div>
-          {needsMoney && (
-            <>
-              <MoneyInput key={`${action}-${status.kind}`} valueCents={total} onChange={setTotal} label={action === 'sell' ? 'Recebido no total' : 'Valor pago'} />
-              <DateField value={date} onChange={setDate} />
-              <PlaceField value={place} onChange={setPlace} />
-            </>
-          )}
-        </FieldGroup>
-        <button type="button" onClick={save} disabled={status.kind === 'saving' || (needsMoney && total <= 0)} className={`w-full ${BTN_PRIMARY}`}>
-          {status.kind === 'saving' ? 'Salvando…' : action === 'have' ? `Adicionar em ${lang}` : action === 'buy' ? 'Registrar compra' : 'Registrar venda'}
-        </button>
+        {action === 'trade' ? (
+          <>
+            <p className="text-footnote text-muted">Cartas e lacrados dos dois lados, com dinheiro pago ou recebido.</p>
+            <button type="button" onClick={() => onTrade?.(language)} className={`w-full ${BTN_PRIMARY}`}>
+              Registrar troca
+            </button>
+          </>
+        ) : (
+          <>
+          <FieldGroup>
+            <div className={FIELD_ROW}>
+              <span>Quantidade</span>
+              <Stepper value={quantity} onChange={setQuantity} max={max} name={product.name} />
+            </div>
+            {needsMoney && (
+              <>
+                <MoneyInput key={`${action}-${status.kind}`} valueCents={total} onChange={setTotal} label={action === 'sell' ? 'Recebido no total' : 'Valor pago'} />
+                <DateField value={date} onChange={setDate} />
+                <PlaceField value={place} onChange={setPlace} />
+              </>
+            )}
+          </FieldGroup>
+          <button type="button" onClick={save} disabled={status.kind === 'saving' || (needsMoney && total <= 0)} className={`w-full ${BTN_PRIMARY}`}>
+            {status.kind === 'saving' ? 'Salvando…' : action === 'have' ? `Adicionar em ${lang}` : action === 'buy' ? 'Registrar compra' : 'Registrar venda'}
+          </button>
+          </>
+        )}
         <p aria-live="polite" className="text-center text-footnote empty:hidden">
           {status.kind === 'done' && <span className="font-semibold text-ok">{status.text}</span>}
           {status.kind === 'error' && status.text}

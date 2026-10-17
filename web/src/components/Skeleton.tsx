@@ -1,7 +1,8 @@
+import { CARD_GRID } from './ui'
 /** Ghost cards while a search runs. */
 export function Skeleton() {
   return (
-    <div className="grid animate-pulse grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6" aria-label="Buscando cartas" role="status">
+    <div className={`${CARD_GRID} animate-pulse`} aria-label="Buscando cartas" role="status">
       {Array.from({ length: 9 }, (_, i) => (
         <div key={i}>
           <div className="aspect-[63/88] rounded-[5%/3.6%] bg-placeholder" />

@@ -40,4 +40,12 @@ describe('ProductPage', () => {
     expect(screen.getByText(/Cadastrado à mão, 2025/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Escolher na Liga' })).toBeInTheDocument()
   })
+
+  it('"Troquei" opens the trade form with this product in the chosen language', () => {
+    const onTrade = vi.fn()
+    render(<ProductPage product={product} accessKey="k" owned={owned} onChanged={vi.fn()} onBack={vi.fn()} onTrade={onTrade} />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Troquei' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar troca' }))
+    expect(onTrade).toHaveBeenCalledWith('EN')
+  })
 })

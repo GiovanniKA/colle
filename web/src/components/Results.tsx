@@ -1,3 +1,4 @@
+import { CARD_GRID, SELECT_PILL as selectClass, SELECT_CHEVRON as chevron } from './ui'
 import { headlinePrice } from '../prices/valuation'
 import type { PriceQuote } from '../prices/types'
 import { activeFilterCount, applyFilters, filterOptions, NO_FILTERS, SORTS, type Filters, type SortKey } from '../search/filters'
@@ -71,7 +72,7 @@ export function Results({ state, viewMode, onViewModeChange, onRetry, onSelect, 
             {group.setId !== 'by-price' && groups.length > 1 && <span className="shrink-0 text-subhead text-muted">{cardCount(group.cards.length)}</span>}
           </h2>
           {viewMode === 'grid' ? (
-            <div className="grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-4 md:grid-cols-6">
+            <div className={CARD_GRID}>
               {group.cards.map((card) => (
                 <CardTile key={card.id} card={card} price={priceOf(card)} onSelect={onSelect} />
               ))}
@@ -118,12 +119,6 @@ function ViewToggle({ mode, onChange }: { mode: ViewMode; onChange: (mode: ViewM
   )
 }
 
-const selectClass =
-  'shrink-0 appearance-none rounded-full bg-fill py-1.5 pr-8 pl-3.5 text-subhead bg-[length:12px] bg-[right_12px_center] bg-no-repeat'
-const chevron = {
-  backgroundImage:
-    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")",
-}
 
 /** Order and filters over the cards found (no new search needed). */
 function FilterBar({ cards, filters, onChange }: { cards: CardResult[]; filters: Filters; onChange: (f: Filters) => void }) {
@@ -132,7 +127,7 @@ function FilterBar({ cards, filters, onChange }: { cards: CardResult[]; filters:
   const active = activeFilterCount(filters)
   const on = (value: unknown) => (value ? ' !bg-accent/15 text-accent font-semibold' : '')
   return (
-    <div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 py-0.5" role="group" aria-label="Ordenar e filtrar">
+    <div className="mb-4 flex flex-wrap justify-center gap-2" role="group" aria-label="Ordenar e filtrar">
       <select aria-label="Ordenar" value={filters.sort} onChange={(e) => set({ sort: e.target.value as SortKey })} className={selectClass + on(filters.sort !== 'recent')} style={chevron}>
         {SORTS.map((s) => (
           <option key={s.value} value={s.value}>
@@ -146,16 +141,6 @@ function FilterBar({ cards, filters, onChange }: { cards: CardResult[]; filters:
           {options.years.map((y) => (
             <option key={y} value={y}>
               Lançadas em {y}
-            </option>
-          ))}
-        </select>
-      )}
-      {options.sets.length > 1 && (
-        <select aria-label="Expansão" value={filters.setId ?? ''} onChange={(e) => set({ setId: e.target.value || null })} className={selectClass + on(filters.setId)} style={chevron}>
-          <option value="">Todas as expansões</option>
-          {options.sets.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
             </option>
           ))}
         </select>

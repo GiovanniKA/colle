@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AccessError } from '../collection/api'
 import { walletApi, type WalletApi } from './api'
-import type { BuyPayload, SellPayload, Transaction, WalletPoint, WalletSummary } from './types'
+import type { BuyPayload, SellPayload, TradePayload, Transaction, WalletPoint, WalletSummary } from './types'
 
 export type WalletState =
   | { status: 'idle' }
@@ -78,5 +78,16 @@ export function useWallet(key: string | null, onAccessError: () => void, api: Wa
     [api, guard, reload],
   )
 
-  return { state, reload, recordBuy, recordSell }
+  const recordTrade = useCallback(
+    async (payload: TradePayload) => {
+      const k = current.current
+      if (!k) throw new AccessError('Sem chave')
+      const result = await api.recordTrade(k, payload).catch(guard)
+      reload()
+      return result
+    },
+    [api, guard, reload],
+  )
+
+  return { state, reload, recordBuy, recordSell, recordTrade }
 }

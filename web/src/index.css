@@ -21,6 +21,7 @@
   --fill: rgb(118 118 128 / 0.12); /* control fill: fields, segmented, secondary buttons */
   --segment: #ffffff; /* the chosen segment */
   --placeholder: #e5e5ea; /* where a picture is still loading */
+  --plate: #f2f2f7; /* behind sealed product photos (white backdrop blends in): light in both themes */
   /* Accent: the brand gold, only for what is tapped or selected */
   --accent: #86630f; /* 5,5:1 with white on it and on the surface */
   --on-accent: #ffffff;
@@ -33,7 +34,6 @@
   --glass: rgb(250 250 252 / 0.72);
   --glass-edge: rgb(255 255 255 / 0.6);
   --glass-solid: #f9f9f9; /* with "Reduzir transparência" */
-  --bar: rgb(255 255 255 / 0.82); /* top bars: the screen's own color, blurring what scrolls under */
   --art-tint: 0.55; /* the blurred art at the top of card/product pages: lighter on white */
 }
 @media (prefers-color-scheme: dark) {
@@ -49,6 +49,7 @@
     --fill: rgb(118 118 128 / 0.24);
     --segment: #636366;
     --placeholder: #2c2c2e;
+    --plate: #e5e5ea;
     --accent: #d9ae4e;
     --on-accent: #1a1203;
     --ok: #30d158;
@@ -58,7 +59,6 @@
     --glass: rgb(30 30 32 / 0.66);
     --glass-edge: rgb(255 255 255 / 0.12);
     --glass-solid: #1c1c1e;
-    --bar: rgb(0 0 0 / 0.78);
     --art-tint: 1;
   }
 }
@@ -74,6 +74,7 @@
   --fill: rgb(118 118 128 / 0.24);
   --segment: #636366;
   --placeholder: #2c2c2e;
+  --plate: #e5e5ea;
   --accent: #d9ae4e;
   --on-accent: #1a1203;
   --ok: #30d158;
@@ -83,7 +84,6 @@
   --glass: rgb(30 30 32 / 0.66);
   --glass-edge: rgb(255 255 255 / 0.12);
   --glass-solid: #1c1c1e;
-  --bar: rgb(0 0 0 / 0.78);
   --art-tint: 1;
 }
 
@@ -134,6 +134,7 @@
   --color-loss: var(--loss);
   --color-off: var(--off);
   --color-placeholder: var(--placeholder);
+  --color-plate: var(--plate);
   --color-segment: var(--segment);
   --color-fill: var(--fill);
 
@@ -200,11 +201,10 @@ body {
   backdrop-filter: blur(20px) saturate(180%);
   box-shadow: inset 0 0 0 1px var(--glass-edge);
 }
-/* The same material as a full-width bar over scrolling content (top bars), with a hairline under it. */
+/* Top bars over scrolling content: OPAQUE (the screen's colour) with a hairline under them. Translucent
+   bars let the filters and cards show through under the search field (owner's report, 17/10). */
 .glass-bar {
-  background: var(--bar);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  background: var(--bg);
   box-shadow: 0 0.5px 0 var(--border);
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {

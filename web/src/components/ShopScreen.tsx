@@ -8,7 +8,7 @@ import { shopApi, shopUrl, type PriceMode, type Shop, type ShopItem, type ShopKi
 import { CardImage } from './CardImage'
 import { MoneyInput } from './MoneyInput'
 import { FIELD_ROW, FieldGroup } from './MovementForm'
-import { BottomPrompt, BTN_PRIMARY, BTN_SECONDARY, BTN_TEXT, ROW, SECTION_TITLE, Segmented, Stepper } from './ui'
+import { BottomPrompt, BTN_PRIMARY, BTN_SECONDARY, BTN_TEXT, ProductPhoto, ROW, SECTION_TITLE, Segmented, Stepper } from './ui'
 
 type Props = { accessKey: string; cards: CollectionItem[]; products: ProductItem[]; quotes: PriceQuote[]; onClose: () => void }
 
@@ -71,7 +71,7 @@ export function ShopScreen({ accessKey, cards, products, quotes, onClose }: Prop
     ...products.map((i) => ({
       kind: 'product' as const, id: i.id, name: displayProductName(i.product.name), owned: i.quantity,
       detail: `${i.product.kind} · ${i.language === 'PT' ? 'Português' : 'Inglês'}`,
-      art: i.product.image_url ? <img src={i.product.image_url} alt="" className="h-14 w-10 shrink-0 object-contain" /> : <span className="h-14 w-10 shrink-0" />,
+      art: <ProductPhoto src={i.product.image_url} className="h-14 w-10 shrink-0 rounded-control-inner p-0.5" />,
       value: i.liga ? `Liga ${formatBRL(i.liga.price_cents)}` : null,
     })),
   ]

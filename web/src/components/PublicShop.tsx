@@ -3,7 +3,7 @@ import { formatBRL } from '../prices/valuation'
 import { variantLabel } from '../search/versionChips'
 import { shopApi, type PublicItem, type PublicShop as Shop } from '../shop/api'
 import { CardImage } from './CardImage'
-import { BTN_PRIMARY } from './ui'
+import { BTN_PRIMARY, ProductPhoto } from './ui'
 
 const PER_IMAGE = 12
 const day = (iso: string) => new Date(iso).toLocaleDateString('pt-BR')
@@ -63,7 +63,7 @@ function ShopHeader({ shop, page }: { shop: Shop; page?: string }) {
 function ItemGrid({ items, forImage }: { items: PublicItem[]; forImage?: boolean }) {
   if (!items.length) return <p className="mt-10 text-center text-muted">Nada disponível no momento.</p>
   return (
-    <ul className={`mt-6 grid gap-x-3 gap-y-6 ${forImage ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-3'}`}>
+    <ul className={`mt-6 grid gap-x-3 gap-y-6 ${forImage ? 'grid-cols-3' : 'grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]'}`}>
       {items.map((item, i) => (
         <li key={i}>
           <Item item={item} />
@@ -83,9 +83,7 @@ function Item({ item }: { item: PublicItem }) {
       {item.kind === 'card' ? (
         <CardImage card={{ image_url: item.image_url ?? null, fallback_image_small: item.fallback_image_small ?? null, fallback_image_large: item.fallback_image_large ?? null }} alt={item.name} quality="low" />
       ) : (
-        <div className="flex aspect-[63/88] items-center justify-center">
-          {item.image_url ? <img src={item.image_url} alt={item.name} className="max-h-full max-w-full object-contain drop-shadow-xl" /> : <span className="text-footnote text-muted">Sem foto</span>}
-        </div>
+        <ProductPhoto src={item.image_url ?? null} alt={item.name} className="aspect-[63/88] rounded-card p-2" />
       )}
       <p className="mt-1.5 line-clamp-2 text-subhead font-semibold">{item.name}</p>
       <p className="truncate text-caption1 text-muted">{item.set_name}</p>

@@ -14,7 +14,7 @@ import { PriceMoves } from './PriceMoves'
 import { WishAlert, WishlistSection } from './Wishlist'
 import type { Wish } from '../wishlist/api'
 import { Approx } from './Approx'
-import { BTN_PRIMARY, BTN_SECONDARY, BTN_TEXT, ROW, SECTION_TITLE } from './ui'
+import { BTN_PRIMARY, BTN_SECONDARY, BTN_TEXT, ProductPhoto, ROW, SECTION_TITLE } from './ui'
 
 type Props = {
   state: CollectionState
@@ -239,9 +239,7 @@ function ProductRow({ item, onSelect }: { item: ProductItem; onSelect: () => voi
   return (
     <li className={ROW}>
       <button type="button" onClick={onSelect} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-        <span className="flex h-14 w-11 shrink-0 items-center justify-center">
-          {item.product.image_url && <img src={item.product.image_url} alt="" className="max-h-full max-w-full object-contain" />}
-        </span>
+        <ProductPhoto src={item.product.image_url} className="h-14 w-11 shrink-0 rounded-control-inner p-0.5" />
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 text-body font-semibold">{displayProductName(item.product.name)}</span>
           <span className="block truncate text-subhead text-muted">

@@ -50,7 +50,7 @@ describe('useSearch', () => {
     await waitFor(() => expect(result.current.state.status).toBe('error'))
     act(() => result.current.retry())
     await waitFor(() => expect(result.current.state.status).toBe('results'))
-    expect(search).toHaveBeenLastCalledWith({ name: 'pikachu', numberKey: null, total: null })
+    expect(search).toHaveBeenLastCalledWith({ name: 'pikachu', numberKey: null, total: null, setId: null })
   })
 
   it('ignores a slower earlier search that finishes last', async () => {
@@ -79,5 +79,31 @@ describe('useSearch', () => {
     act(() => result.current.run('pikachu'))
     await waitFor(() => expect(result.current.state.status).toBe('results'))
     expect(result.current.state).not.toHaveProperty('label')
+  })
+
+  it('browses a whole set when a set is chosen without a name', async () => {
+    const search = vi.fn(async (_q: ParsedQuery & { setId?: string | null }) => found('Darkrai', 'Pikachu'))
+    const { result } = renderHook(() => useSearch(search))
+    act(() => result.current.run('', 'sv03.5'))
+    await waitFor(() => expect(result.current.state.status).toBe('results'))
+    expect(search).toHaveBeenCalledWith({ name: null, numberKey: null, total: null, setId: 'sv03.5' })
+    expect(result.current.state).toMatchObject({ total: 2 })
+  })
+
+  it('searches a name inside the chosen set', async () => {
+    const search = vi.fn(async (_q: ParsedQuery & { setId?: string | null }) => found('Pikachu'))
+    const { result } = renderHook(() => useSearch(search))
+    act(() => result.current.run('pikachu', 'sv03.5'))
+    await waitFor(() => expect(result.current.state.status).toBe('results'))
+    expect(search).toHaveBeenCalledWith(expect.objectContaining({ name: 'pikachu', setId: 'sv03.5' }))
+  })
+
+  it('goes back to the newest set when both the name and the set are cleared', async () => {
+    const search = vi.fn()
+    const latest = vi.fn(async () => ({ setName: 'Pitch Black', cards: [makeCard({ name: 'Darkrai' })] }))
+    const { result } = renderHook(() => useSearch(search, latest))
+    act(() => result.current.run('', null))
+    await waitFor(() => expect(result.current.state).toMatchObject({ label: 'Expansão mais recente' }))
+    expect(search).not.toHaveBeenCalled()
   })
 })

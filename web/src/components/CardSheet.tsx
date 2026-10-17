@@ -74,7 +74,7 @@ export function CardSheet({ card, ownedCopies, onClose, onExpand, quotes, varian
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
-        <div className="flex gap-4">
+        <div className="flex gap-4 pr-10">
           <CardImage card={card} alt={card.name} quality="low" className="w-28 shrink-0" />
           <CardFacts card={card} titleId="sheet-title" variant={variant} />
         </div>

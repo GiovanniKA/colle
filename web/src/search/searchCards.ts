@@ -6,17 +6,21 @@ export const RESULT_LIMIT = 500
 
 export type SearchClient = Pick<typeof supabase, 'from'>
 export type SearchResult = { cards: CardResult[]; tooMany: boolean }
+/** What is typed, plus the set chosen in the picker (it works alone: the whole set). */
+export type SearchQuery = ParsedQuery & { setId?: string | null }
+export type SetOption = { id: string; name: string; series_name: string | null }
 
 /** Escape LIKE wildcards so typed text is matched literally. */
 function containsPattern(text: string): string {
   return `%${text.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`
 }
 
-export async function searchCards(q: ParsedQuery, client: SearchClient = supabase): Promise<SearchResult> {
+export async function searchCards(q: SearchQuery, client: SearchClient = supabase): Promise<SearchResult> {
   let query = client.from('card_search').select('*')
   if (q.name) query = query.ilike('name_search', containsPattern(q.name))
   if (q.numberKey) query = query.eq('number_key', q.numberKey)
   if (q.total !== null) query = query.eq('card_count_official', q.total)
+  if (q.setId) query = query.eq('set_id', q.setId)
 
   const { data, error } = await query
     .order('release_date', { ascending: false, nullsFirst: false })
@@ -39,4 +43,12 @@ export async function latestSetCards(client: Pick<typeof supabase, 'from'> = sup
   const { data, error: cardsError } = await client.from('card_search').select('*').eq('set_id', set.id).order('number_sort', { ascending: true, nullsFirst: false }).limit(RESULT_LIMIT)
   if (cardsError) throw new Error(cardsError.message)
   return { setName: set.name, cards: (data ?? []) as CardResult[] }
+}
+
+/** Sets already released, newest first: the options of the set picker. */
+export async function listSets(client: Pick<typeof supabase, 'from'> = supabase): Promise<SetOption[]> {
+  const today = new Date().toISOString().slice(0, 10)
+  const { data, error } = await client.from('sets').select('id,name,series_name').lte('release_date', today).order('release_date', { ascending: false })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as SetOption[]
 }

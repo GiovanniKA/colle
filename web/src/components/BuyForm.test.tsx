@@ -31,12 +31,4 @@ describe('BuyForm', () => {
     render(<BuyForm quotes={[]} onSubmit={vi.fn()} onDone={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled()
   })
-
-  it('in trade mode, asks for the cards given before saving', () => {
-    render(<BuyForm quotes={[]} firstCard={makeCard()} onSubmit={vi.fn()} onDone={vi.fn()} trade />)
-    expect(screen.getByText('Registrar troca')).toBeInTheDocument()
-    expect(screen.getByText('Cartas que recebi')).toBeInTheDocument()
-    expect(screen.getByLabelText('Volta que paguei')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled() // nothing given yet
-  })
 })

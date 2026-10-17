@@ -64,7 +64,7 @@ Toda cor tem 4 versões: claro, escuro e as duas com "Aumentar contraste". O app
 
 ## 4. Espaço, forma e camadas
 - **Espaços:** escala do Tailwind (múltiplos de 4 px). Margem lateral de 16 px (`px-4`). Entre seções, 32 px (`mt-8`).
-- **Largura (17/10):** o app usa a largura da janela, até 1.680 px. Margens laterais que crescem com a tela: 16, 24 e 40 px (`GUTTER`; `BLEED` para faixas de ponta a ponta, como os filtros). As grades de cartas, lacrados e lojinha põem quantas colunas couberem (`CARD_GRID`, mínimo de 7 a 8,5 rem por carta). Coleção e Carteira ficam numa coluna de leitura de até 896 px; a página da carta, em até 672 px.
+- **Largura (17/10):** o app usa a largura da janela, até 1.680 px. Margens laterais que crescem com a tela: 16, 24 e 40 px (`GUTTER`; `BLEED` para faixas de ponta a ponta). As grades de cartas, lacrados e lojinha põem quantas colunas couberem (`CARD_GRID`, mínimo de 6,25 a 8,5 rem por carta). Coleção e Carteira ficam numa coluna de leitura de até 896 px; a página da carta, em até 672 px.
 - **Alvos de toque:** pelo menos 44 px (`min-h-11`). Os controles compactos do iOS (segmentos, stepper, link "Editar" da lista) têm no mínimo 32 px.
 - **Raios** (tokens, sempre concêntricos: raio de dentro = raio de fora − espaço entre eles):
 
@@ -103,6 +103,8 @@ Toda cor tem 4 versões: claro, escuro e as duas com "Aumentar contraste". O app
 ## 6. Ícones e imagens
 - **Ícones de interface:** desenhados em traço (SVG 24×24, traço de 1,75 a 2,5, pontas arredondadas). O mais grosso indica a aba escolhida. Metáforas comuns (lupa = buscar, seta = voltar). Todo ícone sem texto tem `aria-label`.
 - **Cartas:** aparecem inteiras, na proporção real, com cantos proporcionais. Sem reserva de foto, um retângulo `placeholder`.
+- **Lacrados (17/10):** a foto original, **nunca recortada**, numa bandeja clara e arredondada (`ProductPhoto`, cor `plate`, clara nos dois temas, como capa de álbum). O fundo branco da foto se mistura à bandeja (`mix-blend-multiply`). O recorte automático, inclusive por IA, comia caixas e blisters brancos.
+- **Busca (17/10):** título, abas, pesquisa e seletor de expansão centralizados (largura de até 672 px). Os filtros quebram linha e ficam centralizados, em vez de rolar para o lado (no iPhone, o último parecia cortado). Cada pílula de seleção tem o tamanho do texto escolhido.
 - **Logo (temporário, 17/10): Moldura.** A moldura de uma carta e o c de Collé cortados pelas mesmas pontes de estêncil, em Ouro `#D9AE4E` sobre preto. Aparece só no ícone do app, no favicon e na tela de início; não aparece dentro das telas. É temporário porque ainda é genérico. Processo e arquivos em `docs/marca/logo/r10/` (mestre em `final/moldura-simbolo.svg`).
 - **Nome:** **Collé** (com acento; escolhido em 15/10): coleção + "colé", a gíria brasileira de cumprimento. Fala-se "co-LÉ". **Em uso no app desde 17/10** (uso pessoal); conferir registro (INPI, App Store, domínio) antes de abrir a outras pessoas. Processo em `docs/marca/`.
 - **Nunca:** marcas da The Pokémon Company (Pokébola, personagens) no logo; nada que imite a Apple (logo, nomes de produtos).

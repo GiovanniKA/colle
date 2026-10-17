@@ -29,70 +29,24 @@ def test_product_row_converts_the_market_price():
     assert product_row({**product, "extendedData": [{"name": "Number", "value": "1/2"}]}, group, {}, 5.0, "x") is None
 
 
-def test_cut_white_removes_the_background_around_the_product_only():
+def test_plain_photo_keeps_white_packaging_and_trims_only_the_outer_margin():
     import io
 
-    from PIL import Image
+    from PIL import Image, ImageDraw
 
-    from sync_sealed import cut_white
+    from sync_sealed import plain_photo
 
-    img = Image.new("RGB", (40, 40), "white")
-    img.paste((200, 30, 30), (10, 10, 30, 30))  # the box
-    img.paste((255, 255, 255), (18, 18, 22, 22))  # white printed on the box: must stay
-    out = Image.open(io.BytesIO(cut_white(_png(img))))
-    assert out.mode == "RGBA" and out.size == (20, 20)  # trimmed to the product
-    assert out.getpixel((0, 0))[3] == 255 and out.getpixel((10, 10)) == (255, 255, 255, 255)
-    framed = Image.new("RGB", (40, 40), "white")
-    framed.paste((200, 30, 30), (10, 10, 30, 30))
-    corner = Image.open(io.BytesIO(cut_white(_png(framed), trim=False))).getpixel((0, 0))
-    assert corner[3] == 0
-
-
-def test_cut_white_keeps_white_cardboard_that_touches_the_photo_edge():
-    import io
-
-    from PIL import Image
-
-    from sync_sealed import cut_white
-
-    blister = Image.new("RGB", (60, 100), "white")  # tight photo: the card fills the width
-    blister.paste((242, 242, 240), (0, 10, 60, 95))  # white cardboard, a shade darker than the backdrop
-    blister.paste((30, 30, 160), (15, 30, 45, 80))  # the cards inside
-    out = Image.open(io.BytesIO(cut_white(_png(blister), trim=False)))
-    assert out.getpixel((2, 20))[3] == 255  # the cardboard stays
-    assert out.getpixel((30, 3))[3] == 0  # the backdrop above goes
-
-
-def test_cut_white_keeps_a_white_box_face_the_backdrop_leaks_into():
-    import io
-
-    from PIL import Image
-
-    from sync_sealed import cut_white
-
-    box = Image.new("RGB", (100, 100), "white")
-    box.paste((200, 30, 30), (10, 10, 90, 90))  # the box outline...
-    box.paste((255, 255, 255), (14, 14, 86, 86))  # ...with a pure white face
-    box.paste((255, 255, 255), (10, 48, 14, 52))  # and a gap in the outline, open to the backdrop
-    out = Image.open(io.BytesIO(cut_white(_png(box), trim=False)))
-    assert out.getpixel((50, 30))[3] == 255  # the face stays (all but the gap's own rows)
-    assert out.getpixel((5, 50))[3] == 0  # the backdrop goes
-
-
-def test_cut_white_opens_the_hang_hole_of_a_blister():
-    import io
-
-    from PIL import Image
-
-    from sync_sealed import cut_white
-
-    blister = Image.new("RGB", (100, 100), "white")
-    blister.paste((30, 30, 160), (10, 5, 90, 95))
-    blister.paste((255, 255, 255), (40, 8, 60, 16))  # the hole to hang it, enclosed by the card
-    blister.paste((255, 255, 255), (40, 60, 60, 70))  # white printed lower down: stays
-    out = Image.open(io.BytesIO(cut_white(_png(blister), trim=False)))
-    assert out.getpixel((50, 12))[3] == 0
-    assert out.getpixel((50, 65))[3] == 255
+    # 1000×1000 white backdrop; a box at 300..700 with a pure-white lid (the part a cut-out lost).
+    img = Image.new("RGB", (1000, 1000), "white")
+    draw = ImageDraw.Draw(img)
+    draw.rectangle((300, 300, 700, 700), fill=(200, 30, 40), outline=(120, 120, 120), width=3)
+    draw.rectangle((303, 303, 697, 380), fill="white")
+    out = Image.open(io.BytesIO(plain_photo(_png(img))))
+    assert out.format == "JPEG" and out.mode == "RGB"
+    assert 400 < out.width < 460 and 400 < out.height < 460  # the box plus 4% of air on each side
+    lid = out.getpixel((out.width // 2, round(out.height * 0.15)))
+    assert min(lid) > 240  # the white lid is still there, white
+    assert max(Image.open(io.BytesIO(plain_photo(_png(img), max_side=200))).size) <= 200
 
 
 def _png(img):

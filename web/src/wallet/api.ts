@@ -1,7 +1,7 @@
 import { friendlyError } from './friendlyError'
 import { AccessError, type RpcClient } from '../collection/api'
 import { supabase } from '../lib/supabase'
-import type { BuyPayload, BuyResult, SellPayload, SellResult, Transaction, WalletPoint, WalletSummary } from './types'
+import type { BuyPayload, BuyResult, SellPayload, SellResult, TradePayload, TradeResult, Transaction, WalletPoint, WalletSummary } from './types'
 
 export type WalletApi = {
   summary: (key: string) => Promise<WalletSummary>
@@ -10,6 +10,7 @@ export type WalletApi = {
   history: (key: string) => Promise<WalletPoint[]>
   recordBuy: (key: string, payload: BuyPayload) => Promise<BuyResult>
   recordSell: (key: string, payload: SellPayload) => Promise<SellResult>
+  recordTrade: (key: string, payload: TradePayload) => Promise<TradeResult>
 }
 
 export function walletApi(client: RpcClient = supabase): WalletApi {
@@ -27,5 +28,6 @@ export function walletApi(client: RpcClient = supabase): WalletApi {
     history: (key) => call('wallet_history', { p_key: key }),
     recordBuy: (key, payload) => call('transaction_record_buy', { p_key: key, p_payload: payload }),
     recordSell: (key, payload) => call('transaction_record_sell', { p_key: key, p_payload: payload }),
+    recordTrade: (key, payload) => call('transaction_record_trade', { p_key: key, p_payload: payload }),
   }
 }

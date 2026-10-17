@@ -13,7 +13,7 @@ type Props = {
   children: ReactNode
 }
 
-const BAR_AFTER = 260 // px scrolled: the picture is mostly gone, the bar takes over
+const BAR_AFTER = 140 // px scrolled: the bar takes over before the round back button reaches the text
 
 /** Full-screen page shared by cards and sealed products. The page underneath stays mounted. */
 export function ArtPage({ art, hero, title, labelledBy, onBack, children }: Props) {
@@ -33,7 +33,7 @@ export function ArtPage({ art, hero, title, labelledBy, onBack, children }: Prop
       <div
         className={`fixed inset-x-0 top-0 z-10 transition-colors ${scrolled ? 'glass-bar' : 'pointer-events-none'}`}
       >
-        <div className="mx-auto grid max-w-xl grid-cols-[2.75rem_1fr_2.75rem] items-center px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1.5">
+        <div className="mx-auto grid max-w-2xl grid-cols-[2.75rem_1fr_2.75rem] items-center px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1.5">
           <button
             type="button"
             onClick={onBack}
@@ -54,9 +54,9 @@ export function ArtPage({ art, hero, title, labelledBy, onBack, children }: Prop
           <img src={art} alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full scale-125 object-cover opacity-(--art-tint) blur-2xl saturate-150" />
         )}
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-bg/0 via-bg/40 via-60% to-bg" aria-hidden="true" />
-        <div className="mx-auto max-w-xl px-4 pt-[max(3.75rem,calc(env(safe-area-inset-top)+3.25rem))] pb-2">{hero}</div>
+        <div className="mx-auto max-w-2xl px-4 pt-[max(3.75rem,calc(env(safe-area-inset-top)+3.25rem))] pb-2">{hero}</div>
       </div>
-      <div className="mx-auto max-w-xl px-4 pb-16">{children}</div>
+      <div className="mx-auto max-w-2xl px-4 pb-16">{children}</div>
     </div>
   )
 }
