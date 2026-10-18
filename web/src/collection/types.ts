@@ -22,6 +22,13 @@ export type CollectionItem = {
   created_at: string
   updated_at: string
   card: CardResult
+  /** What was paid for cost_quantity of the copies (cents); copies added with "Já tenho" have no cost. */
+  cost_cents?: number
+  cost_quantity?: number
+  /** The purchase or trade the copies came from (the latest one), from collection_list (0046). */
+  lot?: Lot | null
 }
+
+export type Lot = { id: number; happened_on: string; note: string | null; place: string | null }
 
 export type NewItem = { cardId: string; variant: Variant; condition: Condition; quantity: number }

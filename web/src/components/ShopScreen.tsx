@@ -9,7 +9,7 @@ import { CardImage } from './CardImage'
 import { MoneyInput } from './MoneyInput'
 import { PublicShop } from './PublicShop'
 import { FIELD_ROW, FieldGroup } from './MovementForm'
-import { BottomPrompt, BTN_PRIMARY, BTN_SECONDARY, BTN_TEXT, Chevron, ProductPhoto, ROW, SECTION_TITLE, Segmented, Stepper, Switch } from './ui'
+import { BottomPrompt, BTN_PRIMARY, BTN_SECONDARY, BTN_TEXT, Chevron, ProductPhoto, ROW, SECTION_TITLE, Segmented, SELECT_CHEVRON, SELECT_PILL, Stepper, Switch } from './ui'
 
 type Props = { accessKey: string; cards: CollectionItem[]; products: ProductItem[]; quotes: PriceQuote[]; onClose: () => void }
 
@@ -18,6 +18,8 @@ type Owned = {
   kind: ShopKind; id: string; name: string; detail: string; owned: number; art: React.ReactNode; value: string | null
   /** Today's Liga price of one, for "% da Liga" before the item is in the shop (null: none). */
   liga: { cents: number; condition?: string } | null
+  /** The purchase the copies came from, to put a whole lot in at once. */
+  lot?: { id: number; title: string }
 }
 
 const TOKEN_KEY = 'shop-token' // the code is only shown once; kept here to share the same link again
@@ -43,6 +45,7 @@ function ownedCard(i: CollectionItem, quotes: PriceQuote[]): Owned {
     art: <CardImage card={i.card} alt="" quality="low" className="w-10 shrink-0" />,
     value: priceLabel(quote, i.condition),
     liga: quote?.source === 'liga' ? { cents: quote.price_cents, condition: conditionNote(quote, i.condition) ? (quote.condition ?? undefined) : undefined } : null,
+    lot: i.lot ? { id: i.lot.id, title: i.lot.note || `Compra de ${new Date(`${i.lot.happened_on}T12:00:00`).toLocaleDateString('pt-BR')}` } : undefined,
   }
 }
 
@@ -132,17 +135,14 @@ export function ShopScreen({ accessKey, cards, products, quotes, onClose }: Prop
               </ul>
             </section>
 
-            <section className="mt-8" aria-labelledby="rest-title">
-              <h3 id="rest-title" className={SECTION_TITLE}>
-                Da sua coleção
-              </h3>
-              {rest.length === 0 && <p className="mt-1 text-muted">Tudo o que você tem já está na lojinha.</p>}
-              <ul className="mt-1">
-                {rest.map((o) => (
-                  <OwnedRow key={o.id} item={o} onClick={() => setEditing(o)} />
-                ))}
-              </ul>
-            </section>
+            <PickMany
+              rest={rest}
+              onEdit={setEditing}
+              onPut={async (picked, percent) => {
+                const ids = (kind: ShopKind) => picked.filter((o) => o.kind === kind).map((o) => o.id)
+                setShop(await api.putMany(accessKey, ids('card'), ids('product'), percent))
+              }}
+            />
           </>
         )}
       </div>
@@ -155,6 +155,10 @@ export function ShopScreen({ accessKey, cards, products, quotes, onClose }: Prop
           onSave={async (quantity, mode, cents, percent) => {
             const saved = await api.setItem(accessKey, editing.kind, editing.id, quantity, { mode, cents, percent })
             setShop((s) => s && { ...s, items: withSaved(s.items, editing, saved) })
+            setEditing(null)
+          }}
+          onApplyAll={async (percent) => {
+            setShop(await api.applyPercent(accessKey, percent, false))
             setEditing(null)
           }}
         />
@@ -181,6 +185,7 @@ export function previewOf(shop: Shop): PublicShopData {
       kind: s.kind, name: s.name, set_name: s.set_name, number: s.number, variant: s.variant, condition: s.condition,
       language: s.language, kind_name: s.kind_name, quantity: s.quantity, image_url: s.image_url,
       fallback_image_small: s.fallback_image_small, fallback_image_large: s.fallback_image_large,
+      release_date: s.release_date, number_sort: s.number_sort,
       price_cents: s.final_cents ?? undefined,
       liga_cents: shop.show_liga ? (s.liga_cents ?? undefined) : undefined,
       liga_condition: shop.show_liga && s.liga_condition && s.liga_condition !== s.condition ? s.liga_condition : undefined,
@@ -282,11 +287,13 @@ function OwnedRow({ item, shopItem, onClick }: { item: Owned; shopItem?: ShopIte
   )
 }
 
-function ItemEditor({ item, current, onClose, onSave }: {
+function ItemEditor({ item, current, onClose, onSave, onApplyAll }: {
   item: Owned
   current?: ShopItem
   onClose: () => void
   onSave: (quantity: number, mode: PriceMode, cents?: number, percent?: number) => Promise<void>
+  /** The same % for every item already in the shop (from the shop screen only). */
+  onApplyAll?: (percent: number) => Promise<void>
 }) {
   const [quantity, setQuantity] = useState(current?.quantity ?? item.owned)
   const [mode, setMode] = useState<PriceMode>(current?.price_mode ?? 'percent')
@@ -352,6 +359,23 @@ function ItemEditor({ item, current, onClose, onSave }: {
               ? `Liga hoje: ${formatBRL(liga.cents)}${liga.condition ? ` (preço de ${liga.condition})` : ''} → ${formatBRL(Math.round((liga.cents * percent) / 10000) * 100)}`
               : 'Sem preço da Liga hoje: fica "a combinar" até ter.'}
           </p>
+        )}
+        {mode === 'percent' && onApplyAll && (
+          <button
+            type="button"
+            disabled={!valid || status === 'saving'}
+            onClick={async () => {
+              setStatus('saving')
+              try {
+                await onApplyAll(percent)
+              } catch {
+                setStatus('error')
+              }
+            }}
+            className={`${BTN_TEXT} disabled:text-off`}
+          >
+            Aplicar {percent}% a todas da lojinha
+          </button>
         )}
         {mode === 'ask' && <p className="text-footnote">Aparece como "A combinar".</p>}
       </div>
@@ -431,6 +455,7 @@ function LinkBox({ accessKey, shop, onChanged, onPreview }: { accessKey: string;
   const [token, setToken] = useState(readToken)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [confirmOff, setConfirmOff] = useState(false)
   const url = shop.link && token ? shopUrl(token) : null
 
   const publish = async () => {
@@ -482,17 +507,23 @@ function LinkBox({ accessKey, shop, onChanged, onPreview }: { accessKey: string;
           ) : (
             <p className="mt-2 text-footnote">O link foi criado em outro aparelho. Para compartilhar daqui, gere um novo (o de lá para de funcionar).</p>
           )}
-          <button
-            type="button"
-            onClick={async () => {
-              if (!window.confirm('Desativar o link agora? Quem abrir vai ver que ele expirou.')) return
-              await shopApi().unpublish(accessKey)
-              onChanged()
-            }}
-            className={`mt-2 ${BTN_TEXT} text-loss`}
-          >
-            Desativar agora
-          </button>
+          {confirmOff ? (
+            <Confirm
+              question="Desativar o link agora? Quem abrir vai ver que ele expirou."
+              yes="Desativar"
+              danger
+              onYes={async () => {
+                setConfirmOff(false)
+                await shopApi().unpublish(accessKey)
+                onChanged()
+              }}
+              onNo={() => setConfirmOff(false)}
+            />
+          ) : (
+            <button type="button" onClick={() => setConfirmOff(true)} className={`mt-2 ${BTN_TEXT} text-loss`}>
+              Desativar agora
+            </button>
+          )}
         </>
       ) : (
         <p className="font-semibold">Nenhum link ativo</p>
@@ -525,10 +556,11 @@ function BulkPercent({ listed, total, onApply }: { listed: number; total: number
   const [percent, setPercent] = useState(90)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [confirmAll, setConfirmAll] = useState(false)
   const valid = percent >= 1 && percent <= 500
   const apply = async (everything: boolean) => {
     const count = everything ? total : listed
-    if (everything && !window.confirm(`Pôr os ${total} itens da coleção na lojinha a ${percent}% da Liga, com todas as cópias?`)) return
+    setConfirmAll(false)
     setBusy(true)
     setMessage('')
     try {
@@ -565,13 +597,184 @@ function BulkPercent({ listed, total, onApply }: { listed: number; total: number
         <button type="button" onClick={() => apply(false)} disabled={!valid || busy || listed === 0} className={BTN_SECONDARY}>
           Às da lojinha ({listed})
         </button>
-        <button type="button" onClick={() => apply(true)} disabled={!valid || busy || total === 0} className={BTN_SECONDARY}>
+        <button type="button" onClick={() => setConfirmAll(true)} disabled={!valid || busy || total === 0} className={BTN_SECONDARY}>
           Pôr toda a coleção ({total})
         </button>
       </div>
+      {confirmAll && (
+        <Confirm
+          question={`Pôr os ${total} itens da coleção na lojinha a ${percent}% da Liga, com todas as cópias?`}
+          yes="Pôr todos"
+          onYes={() => apply(true)}
+          onNo={() => setConfirmAll(false)}
+        />
+      )}
       <p aria-live="polite" className="mt-2 text-footnote">
         {busy ? 'Aplicando…' : message}
       </p>
     </details>
+  )
+}
+
+/** A yes/no right where it was asked (the browser's own confirm box doesn't open everywhere). */
+function Confirm({ question, yes, danger, onYes, onNo }: { question: string; yes: string; danger?: boolean; onYes: () => void; onNo: () => void }) {
+  return (
+    <div role="alertdialog" aria-label={question} className="mt-3 rounded-group bg-fill p-3">
+      <p className="text-subhead">{question}</p>
+      <div className="mt-2 flex justify-end gap-2">
+        <button type="button" onClick={onNo} className={BTN_TEXT}>
+          Cancelar
+        </button>
+        <button type="button" onClick={onYes} className={danger ? `${BTN_TEXT} text-loss` : BTN_PRIMARY}>
+          {yes}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** "Da sua coleção": tap one to edit it, or select many (or a whole lot) and put them in at once. */
+function PickMany({ rest, onEdit, onPut }: { rest: Owned[]; onEdit: (o: Owned) => void; onPut: (picked: Owned[], percent: number | null) => Promise<void> }) {
+  const [selecting, setSelecting] = useState(false)
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [asking, setAsking] = useState(false)
+  const [mode, setMode] = useState<'percent' | 'ask'>('percent')
+  const [percent, setPercent] = useState(90)
+  const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle')
+  const lots = [...new Map(rest.filter((o) => o.lot).map((o) => [o.lot!.id, o.lot!.title])).entries()]
+  const chosen = rest.filter((o) => picked.has(o.id))
+  const toggle = (ids: string[], on: boolean) =>
+    setPicked((p) => {
+      const next = new Set(p)
+      for (const id of ids) {
+        if (on) next.add(id)
+        else next.delete(id)
+      }
+      return next
+    })
+  const stop = () => {
+    setSelecting(false)
+    setAsking(false)
+    setPicked(new Set())
+    setStatus('idle')
+  }
+  const put = async () => {
+    setStatus('saving')
+    try {
+      await onPut(chosen, mode === 'percent' ? percent : null)
+      stop()
+    } catch {
+      setStatus('error')
+    }
+  }
+
+  return (
+    <section className="mt-8" aria-labelledby="rest-title">
+      <div className="flex items-center justify-between gap-3">
+        <h3 id="rest-title" className={SECTION_TITLE}>
+          Da sua coleção
+        </h3>
+        {rest.length > 0 && (
+          <button type="button" onClick={() => (selecting ? stop() : setSelecting(true))} className={BTN_TEXT}>
+            {selecting ? 'Cancelar' : 'Selecionar'}
+          </button>
+        )}
+      </div>
+      {rest.length === 0 && <p className="mt-1 text-muted">Tudo o que você tem já está na lojinha.</p>}
+      {selecting && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {lots.length > 0 && (
+            <select
+              aria-label="Selecionar um lote inteiro"
+              value=""
+              onChange={(e) => toggle(rest.filter((o) => String(o.lot?.id) === e.target.value).map((o) => o.id), true)}
+              className={SELECT_PILL}
+              style={SELECT_CHEVRON}
+            >
+              <option value="">Selecionar um lote…</option>
+              {lots.map(([id, title]) => (
+                <option key={id} value={id}>
+                  {title}
+                </option>
+              ))}
+            </select>
+          )}
+          <button type="button" onClick={() => toggle(rest.map((o) => o.id), chosen.length < rest.length)} className={BTN_TEXT}>
+            {chosen.length < rest.length ? 'Todas' : 'Nenhuma'}
+          </button>
+        </div>
+      )}
+      <ul className="mt-1">
+        {rest.map((o) =>
+          selecting ? (
+            <li key={o.id} className={ROW}>
+              <button type="button" aria-pressed={picked.has(o.id)} onClick={() => toggle([o.id], !picked.has(o.id))} className="flex w-full items-center gap-3 text-left">
+                <span
+                  aria-hidden="true"
+                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 text-caption1 font-bold ${picked.has(o.id) ? 'border-accent bg-accent text-on-accent' : 'border-border'}`}
+                >
+                  {picked.has(o.id) ? '✓' : ''}
+                </span>
+                {o.art}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{o.name}</span>
+                  <span className="block truncate text-subhead text-muted">{o.detail}</span>
+                  {o.lot && <span className="block truncate text-footnote text-muted">{o.lot.title}</span>}
+                </span>
+                <span className="text-footnote text-muted">{o.owned} un.</span>
+              </button>
+            </li>
+          ) : (
+            <OwnedRow key={o.id} item={o} onClick={() => onEdit(o)} />
+          ),
+        )}
+      </ul>
+      {selecting && chosen.length > 0 && !asking && (
+        <div className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] mt-4 flex justify-center">
+          <button type="button" onClick={() => setAsking(true)} className={`${BTN_PRIMARY} shadow-lg`}>
+            Pôr {chosen.length} na lojinha
+          </button>
+        </div>
+      )}
+      {asking && (
+        <BottomPrompt
+          title={`Pôr ${chosen.length} ${chosen.length === 1 ? 'item' : 'itens'} na lojinha`}
+          onClose={() => setAsking(false)}
+          closeLabel="Voltar"
+          action={{
+            label: status === 'saving' ? 'Pondo…' : 'Pôr na lojinha',
+            onClick: put,
+            disabled: status === 'saving' || (mode === 'percent' && (percent < 1 || percent > 500)),
+          }}
+        >
+          <p>Com todas as cópias de cada um.</p>
+          <div className="mt-3">
+            <Segmented label="Preço" options={[{ value: 'percent', label: '% da Liga' }, { value: 'ask', label: 'A combinar' }]} value={mode} onChange={setMode} size="sm" />
+          </div>
+          {mode === 'percent' && (
+            <div className="mt-3">
+              <FieldGroup>
+                <label className={FIELD_ROW}>
+                  <span>Porcentagem da Liga</span>
+                  <span className="flex items-center text-text">
+                    <input
+                      inputMode="numeric"
+                      value={percent || ''}
+                      onChange={(e) => setPercent(Number(e.target.value.replace(/\D/g, '').slice(0, 3)))}
+                      aria-label="Porcentagem da Liga para os selecionados"
+                      className="w-14 bg-transparent text-right text-callout font-semibold outline-none"
+                    />
+                    %
+                  </span>
+                </label>
+              </FieldGroup>
+            </div>
+          )}
+          <p aria-live="polite" className="mt-1 text-footnote">
+            {status === 'error' && 'Não deu para pôr na lojinha. Tente de novo.'}
+          </p>
+        </BottomPrompt>
+      )}
+    </section>
   )
 }

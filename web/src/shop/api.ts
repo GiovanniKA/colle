@@ -32,6 +32,8 @@ export type ShopItem = {
   image_url: string | null
   fallback_image_small?: string | null
   fallback_image_large?: string | null
+  release_date?: string | null
+  number_sort?: number | null
 }
 
 export type Shop = {
@@ -48,6 +50,9 @@ export type PublicItem = Pick<ShopItem, 'kind' | 'name' | 'set_name' | 'number' 
   price_cents?: number
   liga_cents?: number
   liga_condition?: string
+  /** For sorting on the page (0048; absent in older links). */
+  release_date?: string | null
+  number_sort?: number | null
 }
 export type PublicShop = { title?: string; description: string; priced_at: string; expires_at: string; items: PublicItem[] }
 
@@ -71,6 +76,9 @@ export function shopApi(client: RpcClient = supabase) {
         p_price_mode: price.mode, p_price_cents: price.cents ?? null, p_percent: price.percent ?? null,
       }),
     /** One % of the Liga for the whole shop, or (everything) the whole collection put in at it. */
+    /** Puts these items in with all their copies, at a % of the Liga (null: "a combinar"). */
+    putMany: (key: string, cardItems: string[], productItems: string[], percent: number | null) =>
+      call<Shop>('shop_put_many', { p_key: key, p_card_items: cardItems, p_product_items: productItems, p_percent: percent }),
     applyPercent: (key: string, percent: number, everything: boolean) =>
       call<Shop>('shop_apply_percent', { p_key: key, p_percent: percent, p_everything: everything }),
     setSettings: (key: string, description: string, showLiga: boolean) =>

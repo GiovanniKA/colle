@@ -5,7 +5,9 @@ import { displayProductName, displaySetName } from '../sealed/api'
 import { variantLabel } from '../search/versionChips'
 import { shopApi, type PublicItem, type PublicShop as Shop } from '../shop/api'
 import { CardImage } from './CardImage'
-import { BTN_PRIMARY, GUTTER, ProductPhoto } from './ui'
+import { orderItems, SHOP_ORDERS, type Direction, type ShopOrder } from '../shop/order'
+import { jpegsToPdf } from '../shop/pdf'
+import { BTN_PRIMARY, GUTTER, ProductPhoto, SELECT_CHEVRON, SELECT_PILL } from './ui'
 
 const PER_IMAGE = 12
 const day = (iso: string) => new Date(iso).toLocaleDateString('pt-BR')
@@ -17,6 +19,9 @@ const openShop = (token: string) => shopApi().open(token)
 export function PublicShop({ token, open = openShop, preview = false }: { token: string; open?: (token: string) => Promise<Shop>; preview?: boolean }) {
   const [shop, setShop] = useState<Shop | null>(null)
   const [error, setError] = useState('')
+  const [order, setOrder] = useState<ShopOrder>('name')
+  const [direction, setDirection] = useState<Direction>('asc')
+  const items = useMemo(() => (shop ? orderItems(shop.items, order, direction) : []), [shop, order, direction])
 
   useEffect(() => {
     open(token).then(setShop, (e: Error) => setError(e.message))
@@ -39,8 +44,40 @@ export function PublicShop({ token, open = openShop, preview = false }: { token:
   return (
     <Frame>
       <ShopHeader shop={shop} preview={preview} />
-      <ItemGrid items={shop.items} />
-      {shop.items.length > 0 && <SaveImages shop={shop} preview={preview} />}
+      {items.length > 1 && (
+        <div className="mt-4 flex items-center gap-2">
+          <select
+            aria-label="Ordenar"
+            value={order}
+            onChange={(e) => {
+              const next = SHOP_ORDERS.find((o) => o.value === e.target.value)!
+              setOrder(next.value)
+              setDirection(next.start) // each order starts its natural way (newest, most expensive, A→Z)
+            }}
+            className={SELECT_PILL}
+            style={SELECT_CHEVRON}
+          >
+            {SHOP_ORDERS.map((o) => (
+              <option key={o.value} value={o.value}>
+                Ordenar: {o.label}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => setDirection(direction === 'asc' ? 'desc' : 'asc')}
+            aria-label={direction === 'asc' ? 'Crescente (toque para decrescente)' : 'Decrescente (toque para crescente)'}
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-fill text-text"
+          >
+            <svg viewBox="0 0 24 24" className={`h-4 w-4 ${direction === 'desc' ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 19V5M5 12l7-7 7 7" />
+            </svg>
+          </button>
+        </div>
+      )}
+      <ItemGrid items={items} />
+      {/* The image or PDF follows the order on screen; a new order starts it over. */}
+      {items.length > 0 && <SaveImages key={order + direction} shop={{ ...shop, items }} preview={preview} />}
     </Frame>
   )
 }
@@ -73,14 +110,14 @@ function ItemGrid({ items, forImage }: { items: PublicItem[]; forImage?: boolean
     <ul className={`mt-6 grid gap-x-3 gap-y-6 ${forImage ? 'grid-cols-3' : 'grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]'}`}>
       {items.map((item, i) => (
         <li key={i}>
-          <Item item={item} />
+          <Item item={item} forDrawing={forImage} />
         </li>
       ))}
     </ul>
   )
 }
 
-function Item({ item }: { item: PublicItem }) {
+function Item({ item, forDrawing }: { item: PublicItem; forDrawing?: boolean }) {
   const details =
     item.kind === 'card'
       ? [item.number && `#${item.number}`, item.variant && item.variant !== 'normal' && variantLabel(item.variant), item.condition].filter(Boolean)
@@ -89,7 +126,7 @@ function Item({ item }: { item: PublicItem }) {
   return (
     <div>
       {item.kind === 'card' ? (
-        <CardImage card={{ image_url: item.image_url ?? null, fallback_image_small: item.fallback_image_small ?? null, fallback_image_large: item.fallback_image_large ?? null }} alt={name} quality="low" />
+        <CardImage card={{ image_url: item.image_url ?? null, fallback_image_small: item.fallback_image_small ?? null, fallback_image_large: item.fallback_image_large ?? null }} alt={name} quality="low" forDrawing={forDrawing} />
       ) : (
         <ProductPhoto src={item.image_url ?? null} alt={name} className="aspect-[63/88] rounded-card p-2" />
       )}
@@ -112,36 +149,52 @@ function Item({ item }: { item: PublicItem }) {
 }
 
 /**
- * PNGs of the shop (12 items each), made on the phone. Two steps, because iPhones only open the
- * share sheet right after a tap: "Gerar imagem" draws them (and shows them, to press and save),
- * then "Compartilhar" sends the ready files.
+ * The shop as one PNG (up to 12 items) or one PDF with a page per 12 items, made on the phone.
+ * Two steps, because iPhones only open the share sheet right after a tap: "Gerar" draws the pages
+ * (and shows them, to press and save), then "Compartilhar" sends the ready file.
  */
 function SaveImages({ shop, preview }: { shop: Shop; preview?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const [drawing, setDrawing] = useState(false)
-  const [files, setFiles] = useState<File[]>([])
+  const [file, setFile] = useState<File | null>(null)
+  const [pictures, setPictures] = useState<Blob[]>([])
   const [message, setMessage] = useState('')
-  const urls = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files])
+  const urls = useMemo(() => pictures.map((p) => URL.createObjectURL(p)), [pictures])
+  const fileUrl = useMemo(() => file && URL.createObjectURL(file), [file])
   useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls])
+  useEffect(() => () => void (fileUrl && URL.revokeObjectURL(fileUrl)), [fileUrl])
   const pages = Array.from({ length: Math.ceil(shop.items.length / PER_IMAGE) }, (_, i) => shop.items.slice(i * PER_IMAGE, (i + 1) * PER_IMAGE))
-  const canShare = files.length > 0 && !!navigator.canShare?.({ files })
+  const pdf = pages.length > 1
+  const canShare = !!file && !!navigator.canShare?.({ files: [file] })
 
   const draw = async () => {
     setDrawing(true)
     setMessage('')
     try {
-      const { toBlob } = await import('html-to-image')
+      const { toBlob, toJpeg } = await import('html-to-image')
       // The image is always light, whatever the phone's theme, so it looks the same in every group.
       document.documentElement.dataset.theme = 'light'
       await new Promise((r) => setTimeout(r, 100)) // the copies below get drawn (a timer: hidden tabs pause animation frames)
+      await photosLoaded(ref.current)
       const options = { pixelRatio: 3, imagePlaceholder: PLACEHOLDER, backgroundColor: getComputedStyle(document.body).backgroundColor }
-      const made: File[] = []
-      for (const [i, node] of ([...(ref.current?.children ?? [])] as HTMLElement[]).entries()) {
-        await toBlob(node, options) // Safari leaves the photos out of the first drawing
-        const blob = await toBlob(node, options)
-        if (blob) made.push(new File([blob], `lojinha-${i + 1}.png`, { type: 'image/png' }))
+      const nodes = [...(ref.current?.children ?? [])] as HTMLElement[]
+      if (!pdf) {
+        await toBlob(nodes[0], options) // Safari leaves the photos out of the first drawing
+        const blob = await toBlob(nodes[0], options)
+        if (!blob) throw new Error('sem imagem')
+        setPictures([blob])
+        setFile(new File([blob], 'lojinha.png', { type: 'image/png' }))
+        return
       }
-      setFiles(made)
+      const drawn = []
+      for (const node of nodes) {
+        await toJpeg(node, options) // same as above
+        const jpeg = await fetch(await toJpeg(node, { ...options, quality: 0.9 })).then((r) => r.blob())
+        const { width, height } = await createImageBitmap(jpeg)
+        drawn.push({ blob: jpeg, width, height, jpeg: new Uint8Array(await jpeg.arrayBuffer()) })
+      }
+      setPictures(drawn.map((d) => d.blob))
+      setFile(new File([jpegsToPdf(drawn) as BlobPart], 'lojinha.pdf', { type: 'application/pdf' }))
     } catch {
       setMessage('Não deu para gerar a imagem. Tente de novo.')
     } finally {
@@ -152,38 +205,34 @@ function SaveImages({ shop, preview }: { shop: Shop; preview?: boolean }) {
 
   const share = async () => {
     try {
-      await navigator.share({ files })
+      if (file) await navigator.share({ files: [file] })
     } catch (e) {
-      if (!(e instanceof DOMException && e.name === 'AbortError')) setMessage('Não deu para compartilhar. Toque e segure a imagem para salvar.')
+      if (!(e instanceof DOMException && e.name === 'AbortError')) setMessage(pdf ? 'Não deu para compartilhar. Use "Baixar PDF".' : 'Não deu para compartilhar. Toque e segure a imagem para salvar.')
     }
   }
 
   return (
     <div className="mt-10">
-      {files.length === 0 ? (
+      {!file ? (
         <button type="button" onClick={draw} disabled={drawing} className={`w-full ${BTN_PRIMARY}`}>
-          {drawing ? 'Gerando…' : pages.length > 1 ? `Gerar imagens (${pages.length})` : 'Gerar imagem'}
+          {drawing ? 'Gerando…' : pdf ? `Gerar PDF (${pages.length} páginas)` : 'Gerar imagem'}
         </button>
       ) : (
         <>
           {canShare ? (
             <button type="button" onClick={share} className={`w-full ${BTN_PRIMARY}`}>
-              Compartilhar {files.length > 1 ? `as ${files.length} imagens` : 'imagem'}
+              Compartilhar {pdf ? 'PDF' : 'imagem'}
             </button>
           ) : (
-            <div className="flex flex-wrap gap-2">
-              {files.map((f, i) => (
-                <a key={f.name} href={urls[i]} download={f.name} className={BTN_PRIMARY}>
-                  Baixar {files.length > 1 ? `${i + 1}/${files.length}` : 'imagem'}
-                </a>
-              ))}
-            </div>
+            <a href={fileUrl ?? undefined} download={file.name} className={`block w-full text-center ${BTN_PRIMARY}`}>
+              Baixar {pdf ? 'PDF' : 'imagem'}
+            </a>
           )}
-          <p className="mt-2 text-center text-footnote text-muted">Ou toque e segure a imagem para salvar nas Fotos.</p>
+          {!pdf && <p className="mt-2 text-center text-footnote text-muted">Ou toque e segure a imagem para salvar nas Fotos.</p>}
           <ul className="mt-3 space-y-3">
             {urls.map((u, i) => (
               <li key={u}>
-                <img src={u} alt={`Imagem da lojinha ${i + 1} de ${urls.length}`} className="w-full rounded-group" />
+                <img src={u} alt={pdf ? `Página ${i + 1} de ${urls.length} do PDF` : 'Imagem da lojinha'} className="w-full rounded-group" />
               </li>
             ))}
           </ul>
@@ -204,6 +253,21 @@ function SaveImages({ shop, preview }: { shop: Shop; preview?: boolean }) {
       </div>
     </div>
   )
+}
+
+/** Waits for every photo of the pages (or 15 s): the drawing only has what already arrived. */
+function photosLoaded(root: HTMLElement | null, timeout = 15_000) {
+  const pending = [...(root?.querySelectorAll('img') ?? [])].filter((img) => !img.complete)
+  const all = Promise.all(
+    pending.map(
+      (img) =>
+        new Promise((done) => {
+          img.addEventListener('load', done, { once: true })
+          img.addEventListener('error', done, { once: true }) // a missing photo shows the grey card
+        }),
+    ),
+  )
+  return Promise.race([all, new Promise((done) => setTimeout(done, timeout))])
 }
 
 const PLACEHOLDER =

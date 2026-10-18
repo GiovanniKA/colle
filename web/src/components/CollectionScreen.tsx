@@ -15,7 +15,9 @@ import { WishAlert, WishlistSection } from './Wishlist'
 import type { Wish } from '../wishlist/api'
 import type { SavedProfile } from '../collection/accessKey'
 import { Approx } from './Approx'
-import { BTN_PRIMARY, BTN_SECONDARY, BTN_TEXT, ProductPhoto, ROW, SECTION_TITLE } from './ui'
+import { BTN_PRIMARY, BTN_SECONDARY, BTN_TEXT, ProductPhoto, ROW, SECTION_TITLE, SELECT_CHEVRON, SELECT_PILL, Switch } from './ui'
+import { groupByLot, SORT_OPTIONS, sortItems, unitCost, variation, type CollectionSort } from '../collection/sort'
+import { useStored } from '../lib/useStored'
 
 type Props = {
   state: CollectionState
@@ -37,6 +39,9 @@ type Props = {
 }
 
 /** Everything owned, like a portfolio: one total on top (same as the wallet), then cards and sealed. */
+const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 0, signDisplay: 'exceptZero' })
+const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR')
+
 export function CollectionScreen({ state, quotes, onUnlock, onRetry, onLock, onSelect, onGoToSearch, products = [], onSelectProduct, accessKey, wishes = [], profiles = [], onSwitchProfile, profileName }: Props) {
   switch (state.status) {
     case 'locked':
@@ -134,18 +139,7 @@ export function CollectionScreen({ state, quotes, onUnlock, onRetry, onLock, onS
         </div>
       ) : (
         <>
-          {state.items.length > 0 && (
-            <section aria-labelledby="cards-title">
-              <h2 id="cards-title" className={SECTION_TITLE}>
-                Cartas
-              </h2>
-              <ul className="mt-1">
-                {state.items.map((item) => (
-                  <CollectionRow key={item.id} item={item} price={itemValue(item, quotes)} onSelect={onSelect} />
-                ))}
-              </ul>
-            </section>
-          )}
+          {state.items.length > 0 && <CardsSection items={state.items} quotes={quotes} onSelect={onSelect} />}
           {products.length > 0 && (
             <section className="mt-8" aria-labelledby="sealed-title">
               <h2 id="sealed-title" className={SECTION_TITLE}>
@@ -233,7 +227,64 @@ function KeyForm({ rejected, onUnlock, adding }: { rejected: boolean; onUnlock: 
   )
 }
 
-function CollectionRow({ item, price, onSelect }: { item: CollectionItem; price: PriceQuote | null; onSelect: (card: CardResult, variant?: Variant) => void }) {
+const SORTS = SORT_OPTIONS.map((o) => o.value)
+const copiesLabel = (items: CollectionItem[]) => {
+  const { copies } = collectionTotals(items)
+  return `${copies} ${copies === 1 ? 'carta' : 'cartas'}`
+}
+
+/** The owned cards, in the order the owner picks (or one group per purchase), with what each cost. */
+function CardsSection({ items, quotes, onSelect }: { items: CollectionItem[]; quotes: PriceQuote[]; onSelect: (card: CardResult, variant?: Variant) => void }) {
+  const [sort, setSort] = useStored<CollectionSort>('collectionSort', 'recent', SORTS)
+  const [paid, setPaid] = useStored('collectionShowPaid', 'on', ['on', 'off'] as const)
+  const hasCost = items.some((i) => unitCost(i) != null)
+  const showCost = hasCost && paid === 'on'
+  const row = (item: CollectionItem) => <CollectionRow key={item.id} item={item} price={itemValue(item, quotes)} showCost={showCost} onSelect={onSelect} />
+  return (
+    <section aria-labelledby="cards-title">
+      <h2 id="cards-title" className={SECTION_TITLE}>
+        Cartas
+      </h2>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <select aria-label="Ordenar cartas" value={sort} onChange={(e) => setSort(e.target.value as CollectionSort)} className={SELECT_PILL} style={SELECT_CHEVRON}>
+          {SORT_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        {hasCost && (
+          <span className="flex items-center gap-2 text-subhead text-muted">
+            Valor pago
+            <Switch checked={paid === 'on'} onChange={(on) => setPaid(on ? 'on' : 'off')} label="Mostrar valor pago e variação" />
+          </span>
+        )}
+      </div>
+      {sort === 'lot' ? (
+        groupByLot(items, quotes).map((group) => (
+          <div key={group.key} className="mt-5">
+            <h3 className="text-body font-semibold">{group.title}</h3>
+            <p className="text-footnote text-muted">
+              {[group.day && day(group.day), copiesLabel(group.items), group.paidCents > 0 && `pago ${formatBRL(group.paidCents)}`]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+            <ul className="mt-1">{group.items.map(row)}</ul>
+          </div>
+        ))
+      ) : (
+        <ul className="mt-1">{sortItems(items, sort, quotes).map(row)}</ul>
+      )}
+    </section>
+  )
+}
+
+type RowProps = { item: CollectionItem; price: PriceQuote | null; showCost: boolean; onSelect: (card: CardResult, variant?: Variant) => void }
+
+function CollectionRow({ item, price, showCost, onSelect }: RowProps) {
+  const cost = showCost ? unitCost(item) : null
+  const change = cost == null ? null : variation(item, price?.price_cents ?? null)
+  const tone = change == null || change === 0 ? '' : change > 0 ? 'text-ok' : 'text-loss'
   return (
     <li className={ROW}>
       <button type="button" onClick={() => onSelect(item.card, item.variant)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
@@ -246,14 +297,22 @@ function CollectionRow({ item, price, onSelect }: { item: CollectionItem; price:
             {item.condition}, {formatNumber(item.card)}, {item.card.set_name}
           </span>
         </span>
-        {price && (
+        {(price || cost != null) && (
           <span className="shrink-0 text-right">
-            <span className="block font-semibold tabular-nums">{shortPrice(price)}</span>
-            <span className="block text-caption1 text-muted">
-              {item.quantity > 1 ? 'cada, ' : ''}
-              {SOURCE_LABELS[price.source]}
-              {conditionNote(price, item.condition)}
-            </span>
+            {price && <span className={`block font-semibold tabular-nums ${tone}`}>{shortPrice(price)}</span>}
+            {cost != null && (
+              <span className="block text-caption1 tabular-nums text-muted">
+                {change != null && <span className={`font-semibold ${tone}`}>{percent.format(change)} </span>}
+                pago {formatBRL(cost)}
+              </span>
+            )}
+            {price && (
+              <span className="block text-caption1 text-muted">
+                {item.quantity > 1 ? 'cada, ' : ''}
+                {SOURCE_LABELS[price.source]}
+                {conditionNote(price, item.condition)}
+              </span>
+            )}
           </span>
         )}
       </button>

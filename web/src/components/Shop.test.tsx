@@ -7,7 +7,7 @@ import { shopToken, type PublicShop as Snapshot, type Shop } from '../shop/api'
 import { PublicShop } from './PublicShop'
 import { CardShop, ShopScreen } from './ShopScreen'
 
-const api = { get: vi.fn(), setItem: vi.fn(), applyPercent: vi.fn(), setSettings: vi.fn(), setTitle: vi.fn(), publish: vi.fn(), unpublish: vi.fn(), open: vi.fn() }
+const api = { get: vi.fn(), setItem: vi.fn(), putMany: vi.fn(), applyPercent: vi.fn(), setSettings: vi.fn(), setTitle: vi.fn(), publish: vi.fn(), unpublish: vi.fn(), open: vi.fn() }
 vi.mock('../shop/api', async (original) => ({ ...(await original<typeof import('../shop/api')>()), shopApi: () => api }))
 
 const snapshot: Snapshot = {
@@ -39,6 +39,17 @@ describe('PublicShop', () => {
     await screen.findByText('Aceito troca e venda')
     await new Promise((r) => setTimeout(r, 50))
     expect(api.open).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets the visitor sort by price, "a combinar" last', async () => {
+    const items = [...snapshot.items, { kind: 'card', name: 'Bulbasaur', set_name: '151', number: '1', condition: 'NM', quantity: 1, price_cents: 500, image_url: null }] as Snapshot['items']
+    render(<PublicShop token="t" open={async () => ({ ...snapshot, items })} />)
+    fireEvent.change(await screen.findByLabelText('Ordenar'), { target: { value: 'price' } })
+    const names = () => screen.getAllByRole('listitem').map((li) => li.querySelector('p')?.textContent)
+    expect(names()).toEqual(['Charizard ex', 'Bulbasaur', '151 Elite Trainer Box']) // most expensive first
+    fireEvent.click(screen.getByRole('button', { name: /^Decrescente/ })) // the arrow flips it
+    expect(names()).toEqual(['Bulbasaur', 'Charizard ex', '151 Elite Trainer Box'])
+    expect(screen.getByRole('button', { name: 'Gerar imagem' })).toBeInTheDocument() // up to 12 items: one picture, not a PDF
   })
 
   it('says when the link is over', async () => {
@@ -78,11 +89,12 @@ describe('ShopScreen', () => {
   it('shows the Liga price of each card and puts everything at one % of the Liga', async () => {
     api.get.mockResolvedValue(empty)
     api.applyPercent.mockResolvedValue(empty)
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     render(<ShopScreen accessKey="k" cards={owned} products={[]} quotes={[makeQuote({ card_id: card.id, price_cents: 135000 })]} onClose={vi.fn()} />)
     expect(await screen.findByText(/Liga R\$\s1\.350,00 cada/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Porcentagem da Liga para todas'), { target: { value: '80' } })
     fireEvent.click(screen.getByRole('button', { name: /Pôr toda a coleção/ }))
+    expect(api.applyPercent).not.toHaveBeenCalled() // asks first, inside the app (the browser's confirm doesn't open everywhere)
+    fireEvent.click(screen.getByRole('button', { name: 'Pôr todos' }))
     await waitFor(() => expect(api.applyPercent).toHaveBeenCalledWith('k', 80, true))
     expect(await screen.findByText('1 item a 80% da Liga.')).toBeInTheDocument()
   })
@@ -110,11 +122,42 @@ describe('ShopScreen', () => {
 
   it('asks before turning the link off', async () => {
     api.get.mockResolvedValue({ ...empty, link: { created_at: '2026-10-17T12:00:00Z', expires_at: '2026-10-20T12:00:00Z' } })
-    api.unpublish.mockClear()
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    api.unpublish.mockClear().mockResolvedValue(null)
     render(<ShopScreen accessKey="k" cards={[]} products={[]} quotes={[]} onClose={vi.fn()} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Desativar agora' }))
     expect(api.unpublish).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Desativar' }))
+    await waitFor(() => expect(api.unpublish).toHaveBeenCalledWith('k'))
+  })
+
+  it('selects a whole lot, or cards one by one, and puts them in at once', async () => {
+    const lot1 = { id: 3, happened_on: '2026-10-18', note: 'Lote 1', place: null }
+    const cards = [
+      { ...owned[0], id: 'a', lot: lot1 },
+      { ...owned[0], id: 'b', lot: lot1 },
+      { ...owned[0], id: 'c', lot: { ...lot1, id: 4, note: 'Lote 2' } },
+    ] as CollectionItem[]
+    api.get.mockResolvedValue(empty)
+    api.putMany.mockClear().mockResolvedValue(empty)
+    render(<ShopScreen accessKey="k" cards={cards} products={[]} quotes={[]} onClose={vi.fn()} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Selecionar' }))
+    fireEvent.change(screen.getByLabelText('Selecionar um lote inteiro'), { target: { value: '3' } })
+    expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Pôr 2 na lojinha' }))
+    fireEvent.change(screen.getByLabelText('Porcentagem da Liga para os selecionados'), { target: { value: '85' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Pôr na lojinha' }))
+    await waitFor(() => expect(api.putMany).toHaveBeenCalledWith('k', ['a', 'b'], [], 85))
+  })
+
+  it('applies the % of one item to all the items in the shop', async () => {
+    const item = { id: 's1', kind: 'card', collection_item_id: 'c1', product_item_id: null, name: 'Charizard ex', set_name: '151', owned: 3, quantity: 1, price_mode: 'percent', price_cents: null, percent: 90, liga_cents: null, final_cents: null, image_url: null } as const
+    api.get.mockResolvedValue({ ...empty, items: [item] })
+    api.applyPercent.mockClear().mockResolvedValue(empty)
+    render(<ShopScreen accessKey="k" cards={owned} products={[]} quotes={[]} onClose={vi.fn()} />)
+    fireEvent.click(await screen.findByRole('button', { name: /Charizard ex/ }))
+    fireEvent.change(screen.getByLabelText('Porcentagem da Liga'), { target: { value: '75' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar 75% a todas da lojinha' }))
+    await waitFor(() => expect(api.applyPercent).toHaveBeenCalledWith('k', 75, false))
   })
 })
 

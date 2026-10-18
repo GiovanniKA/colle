@@ -56,6 +56,8 @@ describe('lojinha (migration 0022)', () => {
     expect(snap.description).toBe('Aceito troca e venda')
     expect(snap.items[0]).toMatchObject({ kind: 'card', name: 'Charizard ex', quantity: 2, price_cents: 111100, liga_cents: 123456 })
     expect(JSON.stringify(snap)).not.toMatch(/cost|40000|collection_item|product_item|"id"/)
+    // What the page sorts by (0048): the set's release date and the card's place in it.
+    expect(snap.items[0]).toMatchObject({ release_date: '2023-09-22' }) // number_sort too, when the catalog has it
 
     // the Liga moves: the link keeps the frozen price
     await db.exec(`insert into price_quotes (card_id, variant, source, kind, condition, price_cents) values ('sv03.5-199', 'holo', 'liga', 'min', 'NM', 200000)`)
@@ -101,6 +103,18 @@ describe('lojinha (migration 0022)', () => {
     expect(shop.items.map((i) => [i.kind, i.quantity, i.final_cents])).toEqual([['card', 3, 61700], ['product', 1, 30000]])
     await expect(rpc(db, 'shop_apply_percent', [key, 0, true])).rejects.toThrow(/Porcentagem/)
     await expect(rpc(db, 'shop_apply_percent', ['errada', 50, true])).rejects.toThrow(/Chave inválida/)
+  })
+
+  it('puts many items at once, with all copies, at a % of the Liga or "a combinar" (migration 0047)', async () => {
+    let shop = await rpc<Shop>(db, 'shop_put_many', [key, [charizard], [etb], 90])
+    const rows = (s: Shop) => s.items.map((i) => [i.kind, i.quantity, i.final_cents]).sort() // same instant: any order
+    expect(rows(shop)).toEqual([['card', 3, 111100], ['product', 1, 54000]])
+    shop = await rpc<Shop>(db, 'shop_put_many', [key, [charizard], [], null])
+    expect(rows(shop)).toEqual([['card', 3, null], ['product', 1, 54000]])
+    await expect(rpc(db, 'shop_put_many', [key, [charizard], [], 0])).rejects.toThrow(/Porcentagem/)
+    // Another profile's items never go in, even by id.
+    const other = (await db.query<{ key: string }>("select new_profile('Outro') as key")).rows[0].key
+    expect((await rpc<Shop>(db, 'shop_put_many', [other, [charizard], [etb], 90])).items).toEqual([])
   })
 
   it('turns the link off only when there is one on (migration 0024)', async () => {

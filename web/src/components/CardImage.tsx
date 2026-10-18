@@ -1,10 +1,18 @@
 import { useState } from 'react'
 import { cardImageSrc, type CardImages, type ImageQuality } from '../search/cardImage'
 
-type Props = { card: CardImages; alt: string; quality: ImageQuality; className?: string }
+/** `forDrawing`: for the shop's image/PDF pages, drawn out of sight into a picture. */
+type Props = { card: CardImages; alt: string; quality: ImageQuality; className?: string; forDrawing?: boolean }
+
+/**
+ * A photo the drawing can copy: loaded now (off screen too) and asked for "to be copied" (CORS).
+ * pokemontcg.io only allows that when asked, and the copy the page already kept (asked plainly)
+ * would come out grey, so its photos get their own address; TCGdex refuses one, but always allows.
+ */
+const drawable = (src: string) => (new URL(src).hostname === 'images.pokemontcg.io' ? `${src}?para-copiar` : src)
 
 /** Card art at the card's real proportions (63×88 mm); grey icon when there's no image. */
-export function CardImage({ card, alt, quality, className = '' }: Props) {
+export function CardImage({ card, alt, quality, className = '', forDrawing = false }: Props) {
   const [failed, setFailed] = useState(false)
   const src = cardImageSrc(card, quality)
   const frame = `aspect-[63/88] overflow-hidden rounded-[5%/3.6%] bg-placeholder ${className}`
@@ -22,9 +30,10 @@ export function CardImage({ card, alt, quality, className = '' }: Props) {
   return (
     <div className={frame}>
       <img
-        src={src}
+        src={forDrawing ? drawable(src) : src}
         alt={alt}
-        loading="lazy"
+        loading={forDrawing ? 'eager' : 'lazy'}
+        crossOrigin={forDrawing ? 'anonymous' : undefined}
         decoding="async"
         onError={() => setFailed(true)}
         className="h-full w-full object-cover"

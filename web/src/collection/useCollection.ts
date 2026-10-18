@@ -222,7 +222,8 @@ export function useCollection(api: CollectionApi = defaultApi, prices: PricesApi
 
 /** Replaces the item with the same id, or puts a new one first (newest first, like the database). */
 function upsert(items: CollectionItem[], saved: CollectionItem): CollectionItem[] {
-  return items.some((i) => i.id === saved.id) ? items.map((i) => (i.id === saved.id ? saved : i)) : [saved, ...items]
+  // Only the list says which purchase the copies came from: keep it.
+  return items.some((i) => i.id === saved.id) ? items.map((i) => (i.id === saved.id ? { ...saved, lot: saved.lot ?? i.lot } : i)) : [saved, ...items]
 }
 
 export function ownedCopies(state: CollectionState, cardId: string): CollectionItem[] {

@@ -155,6 +155,29 @@ describe('profiles, step 5: the app shows the profile name (migration 0045)', ()
   })
 })
 
+describe('collection lots (migration 0046)', () => {
+  it('each line says which purchase it came from, only within its own profile', async () => {
+    const db = await migratedDb()
+    await seedCatalog(db)
+    const one = (await db.query<{ key: string }>('select new_access_key() as key')).rows[0].key
+    const two = (await db.query<{ key: string }>("select new_profile('Compras e Vendas') as key")).rows[0].key
+    const buy = (k: string, day: string, note: string) =>
+      asAnon(db, 'select transaction_record_buy($1, $2)', [k, {
+        happened_on: day, note, cash_cents: 1000, split_method: 'equal',
+        acquired: [{ card_id: 'sv03.5-001', variant: 'normal', condition: 'NM', quantity: 1 }],
+      }])
+    await buy(two, '2026-10-01', 'Lote 1')
+    await buy(two, '2026-10-18', 'Lote 2')
+    await buy(one, '2026-10-20', 'Do outro perfil')
+    await asAnon(db, 'select collection_add($1, $2, $3, $4, $5)', [two, 'sv03.5-199', 'holo', 'NM', 1]) // "Já tenho": no purchase
+    type Line = { card_id: string; cost_cents: number; cost_quantity: number; lot: { note: string; happened_on: string } | null }
+    const [row] = await asAnon<{ j: Line[] }>(db, 'select collection_list($1) as j', [two])
+    const byCard = Object.fromEntries(row.j.map((i) => [i.card_id, i]))
+    expect(byCard['sv03.5-001']).toMatchObject({ cost_cents: 2000, cost_quantity: 2, lot: { note: 'Lote 2', happened_on: '2026-10-18' } })
+    expect(byCard['sv03.5-199'].lot).toBeNull()
+  })
+})
+
 describe('profiles: guard for new functions', () => {
   it('every function with the key that touches owner data filters by profile', async () => {
     const db = await migratedDb()
