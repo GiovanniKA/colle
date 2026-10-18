@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { CONDITION_NAMES, CONDITIONS, type CollectionItem, type Condition, type NewItem } from '../collection/types'
 import type { CollectionState } from '../collection/useCollection'
 import type { CardResult } from '../search/types'
-import { availableVariants, variantLabel, type Variant, versionPrefix } from '../search/versionChips'
+import { availableVariants, type Variant, versionPrefix } from '../search/versionChips'
+import { VersionPicker } from './VersionPicker'
 import { FIELD_ROW, FieldGroup } from './MovementForm'
 import { BTN_PRIMARY, BTN_TEXT, ROW, SECTION_TITLE, Segmented, Stepper } from './ui'
 
@@ -82,7 +83,7 @@ export function AddToCollection({ card, owned, status: collectionStatus, onAdd, 
                 <span className="font-semibold">{item.quantity}</span>
               )}
               {onMove && editing === item.id && (
-                <MoveForm item={item} variants={variants} onCancel={() => setEditing(null)} onSave={async (n, v, c) => {
+                <MoveForm item={item} onCancel={() => setEditing(null)} onSave={async (n, v, c) => {
                     await onMove(item.id, n, v, c)
                     setEditing(null)
                   }} />
@@ -120,11 +121,9 @@ export function AddToCollection({ card, owned, status: collectionStatus, onAdd, 
           )}
           {action === 'have' ? (
             <FieldGroup>
-              {variants.length > 1 && (
-                <div className="px-4 py-2.5">
-                  <Segmented label="Versão" size="sm" options={variants.map((v) => ({ value: v, label: variantLabel(v) }))} value={variant ?? variants[0]} onChange={setVariant} />
-                </div>
-              )}
+              <div className="px-4 py-2.5">
+                <VersionPicker card={card} value={variant ?? variants[0]} onChange={setVariant} />
+              </div>
               <div className="space-y-1.5 px-4 py-2.5">
                 <p className="flex justify-between text-footnote">
                   <span>Condição</span>
@@ -160,9 +159,8 @@ export function AddToCollection({ card, owned, status: collectionStatus, onAdd, 
 }
 
 /** Edit an owned line: N copies to another version and/or condition (the cost goes along). */
-function MoveForm({ item, variants, onCancel, onSave }: {
+function MoveForm({ item, onCancel, onSave }: {
   item: CollectionItem
-  variants: Variant[]
   onCancel: () => void
   onSave: (quantity: number, variant: Variant, condition: Condition) => Promise<void>
 }) {
@@ -188,11 +186,9 @@ function MoveForm({ item, variants, onCancel, onSave }: {
             <Stepper value={quantity} max={item.quantity} onChange={setQuantity} name={item.card.name} />
           </div>
         )}
-        {variants.length > 1 && (
-          <div className="px-4 py-2.5">
-            <Segmented label="Nova versão" size="sm" options={variants.map((v) => ({ value: v, label: variantLabel(v) }))} value={variant} onChange={setVariant} />
-          </div>
-        )}
+        <div className="px-4 py-2.5">
+          <VersionPicker card={item.card} value={variant} onChange={setVariant} label="Nova versão" />
+        </div>
         <div className="space-y-1.5 px-4 py-2.5">
           <p className="flex justify-between text-footnote">
             <span>Nova condição</span>

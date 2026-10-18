@@ -109,4 +109,14 @@ describe('lojinha (migration 0022)', () => {
     await rpc(db, 'shop_unpublish', [key])
     await expect(rpc(db, 'shop_public', [token])).rejects.toThrow(/expirou/)
   })
+
+  it('the shop name (0037) goes to the link, trimmed and limited', async () => {
+    const shop = await rpc<{ title: string }>(db, 'shop_set_title', [key, '  Lojinha do Gio  '])
+    expect(shop.title).toBe('Lojinha do Gio')
+    await expect(rpc(db, 'shop_set_title', [key, 'x'.repeat(61)])).rejects.toThrow(/muito longo/)
+    await expect(rpc(db, 'shop_set_title', ['errada', 'x'])).rejects.toThrow(/Chave inválida/)
+    await rpc(db, 'shop_set_item', [key, 'card', charizard, 1, 'ask', null, null])
+    const { token } = await rpc<{ token: string }>(db, 'shop_publish', [key, 1])
+    expect(await rpc<{ title: string }>(db, 'shop_public', [token])).toMatchObject({ title: 'Lojinha do Gio' })
+  })
 })

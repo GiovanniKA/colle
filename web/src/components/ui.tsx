@@ -117,6 +117,25 @@ export function Stepper({ value, onChange, min = 1, max = 9999, name, disabled }
   )
 }
 
+/** iOS switch: on/off, gold when on (the accent marks what is selected). */
+export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (on: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors motion-reduce:transition-none ${checked ? 'bg-accent' : 'bg-fill'}`}
+    >
+      <span
+        aria-hidden="true"
+        className={`absolute top-0.5 left-0.5 h-[27px] w-[27px] rounded-full bg-elevated shadow-sm transition-transform motion-reduce:transition-none ${checked ? 'translate-x-5' : ''}`}
+      />
+    </button>
+  )
+}
+
 type SearchFieldProps = {
   value: string
   onChange: (value: string) => void

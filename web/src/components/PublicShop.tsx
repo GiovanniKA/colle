@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { applyTheme, readTheme } from '../lib/appearance'
 import { formatBRL } from '../prices/valuation'
+import { displayProductName, displaySetName } from '../sealed/api'
 import { variantLabel } from '../search/versionChips'
 import { shopApi, type PublicItem, type PublicShop as Shop } from '../shop/api'
 import { CardImage } from './CardImage'
-import { BTN_PRIMARY, ProductPhoto } from './ui'
+import { BTN_PRIMARY, GUTTER, ProductPhoto } from './ui'
 
 const PER_IMAGE = 12
 const day = (iso: string) => new Date(iso).toLocaleDateString('pt-BR')
@@ -11,7 +13,8 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('pt-BR')
 /** The page behind a shop link: only what the owner put up, frozen when the link was made. */
 const openShop = (token: string) => shopApi().open(token)
 
-export function PublicShop({ token, open = openShop }: { token: string; open?: (token: string) => Promise<Shop> }) {
+/** `preview`: the owner's "Ver como fica" (no link yet, so no "válido até"). */
+export function PublicShop({ token, open = openShop, preview = false }: { token: string; open?: (token: string) => Promise<Shop>; preview?: boolean }) {
   const [shop, setShop] = useState<Shop | null>(null)
   const [error, setError] = useState('')
 
@@ -35,27 +38,31 @@ export function PublicShop({ token, open = openShop }: { token: string; open?: (
     )
   return (
     <Frame>
-      <ShopHeader shop={shop} />
+      <ShopHeader shop={shop} preview={preview} />
       <ItemGrid items={shop.items} />
-      {shop.items.length > 0 && <SaveImages shop={shop} />}
+      {shop.items.length > 0 && <SaveImages shop={shop} preview={preview} />}
     </Frame>
   )
 }
 
 function Frame({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto min-h-dvh max-w-3xl bg-bg px-4 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-16 text-text">{children}</main>
+  return <main className={`mx-auto min-h-dvh max-w-6xl bg-bg ${GUTTER} pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-16 text-text`}>{children}</main>
 }
 
-function ShopHeader({ shop, page }: { shop: Shop; page?: string }) {
+function ShopHeader({ shop, page, preview }: { shop: Shop; page?: string; preview?: boolean }) {
   return (
     <header>
-      <h1 className="font-display text-large-title font-bold">Lojinha{page ? ` ${page}` : ''}</h1>
+      <h1 className="font-display text-large-title font-bold">
+        {shop.title || 'Lojinha'}
+        {page ? ` ${page}` : ''}
+      </h1>
       {shop.description && <p className="mt-2 text-body whitespace-pre-line">{shop.description}</p>}
       <p className="mt-2 text-footnote text-muted">
-        Preços de {day(shop.priced_at)} · {shop.items.length} {shop.items.length === 1 ? 'item' : 'itens'}
+        Preços de {day(shop.priced_at)}
+        {!preview && ` · válido até ${day(shop.expires_at)}`} · {shop.items.length} {shop.items.length === 1 ? 'item' : 'itens'}
       </p>
       {/* The Liga's authorization (docs/autorizacoes/2026-10-15) asks to name it wherever its prices are shown. */}
-      {shop.items.some((i) => i.liga_cents != null) && <p className="text-footnote text-muted">Valores "Liga": Fonte: LigaPokémon</p>}
+      {shop.items.some((i) => i.liga_cents != null) && <p className="text-footnote text-muted">Preços "Liga" — Fonte: LigaPokémon</p>}
     </header>
   )
 }
@@ -78,15 +85,17 @@ function Item({ item }: { item: PublicItem }) {
     item.kind === 'card'
       ? [item.number && `#${item.number}`, item.variant && item.variant !== 'normal' && variantLabel(item.variant), item.condition].filter(Boolean)
       : [item.kind_name, item.language === 'PT' ? 'Português' : 'Inglês'].filter(Boolean)
+  const name = item.kind === 'card' ? item.name : displayProductName(item.name)
   return (
     <div>
       {item.kind === 'card' ? (
-        <CardImage card={{ image_url: item.image_url ?? null, fallback_image_small: item.fallback_image_small ?? null, fallback_image_large: item.fallback_image_large ?? null }} alt={item.name} quality="low" />
+        <CardImage card={{ image_url: item.image_url ?? null, fallback_image_small: item.fallback_image_small ?? null, fallback_image_large: item.fallback_image_large ?? null }} alt={name} quality="low" />
       ) : (
-        <ProductPhoto src={item.image_url ?? null} alt={item.name} className="aspect-[63/88] rounded-card p-2" />
+        <ProductPhoto src={item.image_url ?? null} alt={name} className="aspect-[63/88] rounded-card p-2" />
       )}
-      <p className="mt-1.5 line-clamp-2 text-subhead font-semibold">{item.name}</p>
-      <p className="truncate text-caption1 text-muted">{item.set_name}</p>
+      {/* Two lines kept for every name, so the prices of a row line up. */}
+      <p className="mt-1.5 line-clamp-2 min-h-[2lh] text-subhead font-semibold">{name}</p>
+      <p className="truncate text-caption1 text-muted">{item.kind === 'card' ? item.set_name : displaySetName(item.set_name)}</p>
       <p className="text-caption1 text-muted">
         {details.join(' · ')}
         {item.quantity > 1 ? ` · ${item.quantity} un.` : ''}
@@ -107,7 +116,7 @@ function Item({ item }: { item: PublicItem }) {
  * share sheet right after a tap: "Gerar imagem" draws them (and shows them, to press and save),
  * then "Compartilhar" sends the ready files.
  */
-function SaveImages({ shop }: { shop: Shop }) {
+function SaveImages({ shop, preview }: { shop: Shop; preview?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const [drawing, setDrawing] = useState(false)
   const [files, setFiles] = useState<File[]>([])
@@ -122,6 +131,8 @@ function SaveImages({ shop }: { shop: Shop }) {
     setMessage('')
     try {
       const { toBlob } = await import('html-to-image')
+      // The image is always light, whatever the phone's theme, so it looks the same in every group.
+      document.documentElement.dataset.theme = 'light'
       await new Promise((r) => setTimeout(r, 100)) // the copies below get drawn (a timer: hidden tabs pause animation frames)
       const options = { pixelRatio: 3, imagePlaceholder: PLACEHOLDER, backgroundColor: getComputedStyle(document.body).backgroundColor }
       const made: File[] = []
@@ -134,6 +145,7 @@ function SaveImages({ shop }: { shop: Shop }) {
     } catch {
       setMessage('Não deu para gerar a imagem. Tente de novo.')
     } finally {
+      applyTheme(readTheme(), false) // back to the viewer's theme
       setDrawing(false)
     }
   }
@@ -185,7 +197,7 @@ function SaveImages({ shop }: { shop: Shop }) {
         {drawing &&
           pages.map((items, i) => (
             <div key={i} className="w-[390px] bg-bg px-4 py-6 text-text">
-              <ShopHeader shop={shop} page={pages.length > 1 ? `${i + 1}/${pages.length}` : undefined} />
+              <ShopHeader shop={shop} page={pages.length > 1 ? `${i + 1}/${pages.length}` : undefined} preview={preview} />
               <ItemGrid items={items} forImage />
             </div>
           ))}

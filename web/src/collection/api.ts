@@ -9,6 +9,8 @@ export class AccessError extends Error {}
 
 export type CollectionApi = {
   checkAccess: (key: string) => Promise<boolean>
+  /** The profile this key opens ("Pessoal", "Compras e Vendas"…). */
+  profile: (key: string) => Promise<{ id: number; name: string }>
   list: (key: string) => Promise<CollectionItem[]>
   add: (key: string, item: NewItem) => Promise<CollectionItem>
   setQuantity: (key: string, id: string, quantity: number) => Promise<CollectionItem | null>
@@ -28,6 +30,7 @@ export function collectionApi(client: RpcClient = supabase): CollectionApi {
 
   return {
     checkAccess: (key) => call<boolean>('check_access', { p_key: key }),
+    profile: (key) => call<{ id: number; name: string }>('profile_get', { p_key: key }),
     list: (key) => call<CollectionItem[]>('collection_list', { p_key: key }),
     add: (key, item) =>
       call<CollectionItem>('collection_add', {

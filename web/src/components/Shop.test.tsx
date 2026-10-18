@@ -7,7 +7,7 @@ import { shopToken, type PublicShop as Snapshot, type Shop } from '../shop/api'
 import { PublicShop } from './PublicShop'
 import { CardShop, ShopScreen } from './ShopScreen'
 
-const api = { get: vi.fn(), setItem: vi.fn(), applyPercent: vi.fn(), setSettings: vi.fn(), publish: vi.fn(), unpublish: vi.fn(), open: vi.fn() }
+const api = { get: vi.fn(), setItem: vi.fn(), applyPercent: vi.fn(), setSettings: vi.fn(), setTitle: vi.fn(), publish: vi.fn(), unpublish: vi.fn(), open: vi.fn() }
 vi.mock('../shop/api', async (original) => ({ ...(await original<typeof import('../shop/api')>()), shopApi: () => api }))
 
 const snapshot: Snapshot = {
@@ -27,7 +27,7 @@ describe('PublicShop', () => {
     expect(screen.getByText(/Preços de 07\/10\/2026/)).toBeInTheDocument()
     expect(screen.getByText(/R\$\s1\.111,00/)).toBeInTheDocument()
     expect(screen.getByText(/Liga R\$\s1\.234,56/)).toBeInTheDocument()
-    expect(screen.getByText('Valores "Liga": Fonte: LigaPokémon')).toBeInTheDocument() // the Liga's authorization asks for it
+    expect(screen.getByText('Preços "Liga" — Fonte: LigaPokémon')).toBeInTheDocument() // the Liga's authorization asks for it
     expect(screen.getByText('A combinar')).toBeInTheDocument()
     expect(screen.getByText(/#199 · Foil · NM · 2 un\./)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Gerar imagem' })).toBeInTheDocument()
@@ -66,6 +66,7 @@ describe('ShopScreen', () => {
     render(<ShopScreen accessKey="k" cards={owned} products={[]} quotes={[makeQuote()]} onClose={vi.fn()} />)
     fireEvent.click(await screen.findByRole('button', { name: /Charizard ex/ }))
     fireEvent.change(screen.getByLabelText('Porcentagem da Liga'), { target: { value: '85' } })
+    expect(screen.getByText(/Liga hoje: R\$\s1\.350,00 → R\$\s1\.148,00/)).toBeInTheDocument() // before it is in the shop too
     fireEvent.click(screen.getByRole('button', { name: 'Pôr na lojinha' }))
     await waitFor(() => expect(api.setItem).toHaveBeenCalledWith('k', 'card', 'c1', 3, { mode: 'percent', cents: undefined, percent: 85 }))
 
@@ -93,6 +94,27 @@ describe('ShopScreen', () => {
     const cards = ['c1', 'c2', 'c3'].map((id) => ({ ...owned[0], id }))
     render(<ShopScreen accessKey="k" cards={cards} products={[]} quotes={[]} onClose={vi.fn()} />)
     expect((await screen.findByText(/À venda/)).textContent).toMatch(/^À venda: R\$\s25,00 · 1 a combinar$/)
+  })
+
+  it('"Ver como fica" shows the page the link would show, with the shop name', async () => {
+    const item = { id: 's1', kind: 'product', collection_item_id: null, product_item_id: 'p1', name: 'Pokemon TCG: Trainer\'s Toolkit (2025)', set_name: 'Miscellaneous Cards & Products', kind_name: "Trainer's Toolkit", language: 'EN', owned: 1, quantity: 1, price_mode: 'fixed', price_cents: 30000, percent: null, liga_cents: 40000, final_cents: 30000, image_url: null } as const
+    api.get.mockResolvedValue({ ...empty, title: 'Lojinha do Gio', items: [item] })
+    render(<ShopScreen accessKey="k" cards={[]} products={[]} quotes={[]} onClose={vi.fn()} />)
+    fireEvent.click(await screen.findByRole('button', { name: /Ver como fica/ }))
+    const page = within(screen.getByRole('dialog', { name: 'Como fica a lojinha' }))
+    expect(await page.findByRole('heading', { name: 'Lojinha do Gio' })).toBeInTheDocument()
+    expect(page.getByText("Trainer's Toolkit (2025)")).toBeInTheDocument()
+    expect(page.getByText('Outros produtos')).toBeInTheDocument()
+    expect(page.queryByText(/Liga R\$/)).toBeNull() // "mostrar Liga" is off
+  })
+
+  it('asks before turning the link off', async () => {
+    api.get.mockResolvedValue({ ...empty, link: { created_at: '2026-10-17T12:00:00Z', expires_at: '2026-10-20T12:00:00Z' } })
+    api.unpublish.mockClear()
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    render(<ShopScreen accessKey="k" cards={[]} products={[]} quotes={[]} onClose={vi.fn()} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Desativar agora' }))
+    expect(api.unpublish).not.toHaveBeenCalled()
   })
 })
 

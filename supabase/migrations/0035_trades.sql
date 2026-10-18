@@ -4,7 +4,7 @@
 -- O que entra custa: valor do que saiu + dinheiro pago + frete − dinheiro recebido, dividido pelo
 -- preço de mercado (ou igual, ou à mão). Cartas ficam em transaction_lines; lacrados, nas suas
 -- próprias movimentações (product_movements), ligadas à troca. Trocas antigas continuam valendo.
--- Sem "drop"/"delete" aqui: o lacrado que sai inteiro usa o product_sell que já existe.
+-- Nada é apagado aqui: o lacrado que sai inteiro usa o product_sell que já existe.
 
 alter table transactions
   add column cash_received_cents integer not null default 0 check (cash_received_cents >= 0),

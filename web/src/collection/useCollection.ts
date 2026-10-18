@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { readAccessKey, saveAccessKey } from './accessKey'
+import { forgetAccessKey, readAccessKey, readProfiles, rememberName, saveAccessKey } from './accessKey'
 import { AccessError, collectionApi, type CollectionApi } from './api'
 import { pricesApi as makePricesApi, type PricesApi } from '../prices/api'
 import type { LigaCapture } from '../prices/types'
@@ -17,7 +17,8 @@ const defaultPricesApi = makePricesApi()
 
 /**
  * The owner's collection: unlocked with the personal key (remembered on the device),
- * loaded once, and kept in sync locally after each change.
+ * loaded once, and kept in sync locally after each change. Each key opens a profile; the device
+ * remembers every key typed here and switches between them with one tap.
  */
 export function useCollection(api: CollectionApi = defaultApi, prices: PricesApi = defaultPricesApi) {
   const [key, setKey] = useState<string | null>(readAccessKey)
@@ -27,6 +28,7 @@ export function useCollection(api: CollectionApi = defaultApi, prices: PricesApi
   const latestKey = useRef(key)
   const [pending, setPending] = useState<string[]>([])
   const asked = useRef(new Set<string>())
+  const [profiles, setProfiles] = useState(readProfiles)
 
   // Price requests are extra: if they fail, the collection still works. (Prices themselves live
   // in usePriceBook, loaded for the cards on screen.)
@@ -40,13 +42,22 @@ export function useCollection(api: CollectionApi = defaultApi, prices: PricesApi
     [prices],
   )
 
-  const lock = useCallback((keyRejected: boolean) => {
-    saveAccessKey(null)
+  const close = useCallback((keyRejected: boolean) => {
     latestKey.current = null
     setKey(null)
     setPending([])
+    asked.current.clear()
     setState({ status: 'locked', keyRejected })
   }, [])
+
+  const lock = useCallback(
+    (keyRejected: boolean) => {
+      if (latestKey.current) forgetAccessKey(latestKey.current)
+      setProfiles(readProfiles())
+      close(keyRejected)
+    },
+    [close],
+  )
 
   const handleError = useCallback(
     (error: unknown) => {
@@ -64,6 +75,13 @@ export function useCollection(api: CollectionApi = defaultApi, prices: PricesApi
           if (latestKey.current !== current) return
           setState({ status: 'ready', items })
           loadPending(current)
+          api.profile(current).then(
+            ({ name }) => {
+              rememberName(current, name)
+              setProfiles(readProfiles())
+            },
+            () => {}, // only the name on top: the collection works without it
+          )
         },
         (error: unknown) => {
           if (latestKey.current !== current) return
@@ -73,6 +91,18 @@ export function useCollection(api: CollectionApi = defaultApi, prices: PricesApi
       )
     },
     [api, lock, loadPending],
+  )
+
+  /** Opens another profile saved on this device. */
+  const switchTo = useCallback(
+    (other: string) => {
+      saveAccessKey(other)
+      close(false)
+      latestKey.current = other
+      setKey(other)
+      load(other)
+    },
+    [close, load],
   )
 
   // Loads the remembered key once, on mount; keys typed later are loaded by unlock().
@@ -89,13 +119,11 @@ export function useCollection(api: CollectionApi = defaultApi, prices: PricesApi
         setState({ status: 'locked', keyRejected: true })
         return false
       }
-      saveAccessKey(candidate)
-      latestKey.current = candidate
-      setKey(candidate)
-      load(candidate)
+      switchTo(candidate)
+      setProfiles(readProfiles())
       return true
     },
-    [api, load],
+    [api, switchTo],
   )
 
   const add = useCallback(
@@ -164,7 +192,32 @@ export function useCollection(api: CollectionApi = defaultApi, prices: PricesApi
 
   const retry = useCallback(() => key && load(key), [key, load])
 
-  return { state, pending, key, unlock, add, setQuantity, move, captureLiga, requestPrice, retry, lock: () => lock(false) }
+  /** Leaves this profile on the device: the next saved one opens, or the key form. */
+  const leave = useCallback(() => {
+    lock(false)
+    const next = readProfiles()[0]
+    if (next) switchTo(next.key)
+  }, [lock, switchTo])
+
+  const profileName = profiles.find((p) => p.key === key)?.name ?? null
+  return {
+    state,
+    pending,
+    key,
+    profiles,
+    profileName,
+    unlock,
+    switchTo,
+    /** Shows the key form for another profile; the one open stays saved (and opens again on return). */
+    addProfile: () => close(false),
+    add,
+    setQuantity,
+    move,
+    captureLiga,
+    requestPrice,
+    retry,
+    lock: leave,
+  }
 }
 
 /** Replaces the item with the same id, or puts a new one first (newest first, like the database). */

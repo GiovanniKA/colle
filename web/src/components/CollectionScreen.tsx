@@ -13,6 +13,7 @@ import { LigaSetup } from './LigaSetup'
 import { PriceMoves } from './PriceMoves'
 import { WishAlert, WishlistSection } from './Wishlist'
 import type { Wish } from '../wishlist/api'
+import type { SavedProfile } from '../collection/accessKey'
 import { Approx } from './Approx'
 import { BTN_PRIMARY, BTN_SECONDARY, BTN_TEXT, ProductPhoto, ROW, SECTION_TITLE } from './ui'
 
@@ -29,13 +30,35 @@ type Props = {
   /** The personal key, for the "Mudou muito na Liga" list. */
   accessKey?: string | null
   wishes?: Wish[]
+  /** Other profiles saved on this device (to go back from "Adicionar perfil"), and the open one's name. */
+  profiles?: SavedProfile[]
+  onSwitchProfile?: (key: string) => void
+  profileName?: string | null
 }
 
 /** Everything owned, like a portfolio: one total on top (same as the wallet), then cards and sealed. */
-export function CollectionScreen({ state, quotes, onUnlock, onRetry, onLock, onSelect, onGoToSearch, products = [], onSelectProduct, accessKey, wishes = [] }: Props) {
+export function CollectionScreen({ state, quotes, onUnlock, onRetry, onLock, onSelect, onGoToSearch, products = [], onSelectProduct, accessKey, wishes = [], profiles = [], onSwitchProfile, profileName }: Props) {
   switch (state.status) {
     case 'locked':
-      return <KeyForm rejected={state.keyRejected} onUnlock={onUnlock} />
+      return (
+        <>
+          <KeyForm rejected={state.keyRejected} onUnlock={onUnlock} adding={profiles.length > 0} />
+          {profiles.length > 0 && onSwitchProfile && (
+            <div className="mx-auto max-w-sm">
+              <p className="text-footnote text-muted">Ou volte para um perfil guardado neste aparelho:</p>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {profiles.map((p) => (
+                  <li key={p.key}>
+                    <button type="button" onClick={() => onSwitchProfile(p.key)} className={BTN_SECONDARY}>
+                      {p.name ?? 'Perfil'}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )
     case 'loading':
       return (
         <p className="py-12 text-center text-muted" role="status">
@@ -142,15 +165,17 @@ export function CollectionScreen({ state, quotes, onUnlock, onRetry, onLock, onS
       <AppearancePicker />
       <div className="mt-8 border-t border-border pt-4">
         <button type="button" onClick={onLock} className={BTN_TEXT}>
-          Sair deste aparelho
+          {profiles.length > 1 ? 'Sair deste perfil' : 'Sair deste aparelho'}
         </button>
-        <p className="text-footnote text-muted">O app esquece a chave aqui; para voltar, digite-a de novo.</p>
+        <p className="text-footnote text-muted">
+          O app esquece a chave {profileName ? `de “${profileName}” ` : ''}aqui; para voltar, digite-a de novo.
+        </p>
       </div>
     </div>
   )
 }
 
-function KeyForm({ rejected, onUnlock }: { rejected: boolean; onUnlock: (key: string) => Promise<boolean> }) {
+function KeyForm({ rejected, onUnlock, adding }: { rejected: boolean; onUnlock: (key: string) => Promise<boolean>; adding: boolean }) {
   const [key, setKey] = useState('')
   const [shown, setShown] = useState(false)
   const [status, setStatus] = useState<'idle' | 'checking' | 'error'>('idle')
@@ -169,8 +194,10 @@ function KeyForm({ rejected, onUnlock }: { rejected: boolean; onUnlock: (key: st
 
   return (
     <form onSubmit={submit} className="mx-auto max-w-sm py-10">
-      <h2 className="font-display text-title1 font-bold">Entrar</h2>
-      <p className="mt-1 text-muted">Digite sua chave pessoal. Ela fica guardada neste aparelho.</p>
+      <h2 className="font-display text-title1 font-bold">{adding ? 'Adicionar perfil' : 'Entrar'}</h2>
+      <p className="mt-1 text-muted">
+        {adding ? 'Digite a chave do outro perfil.' : 'Digite sua chave pessoal.'} Ela fica guardada neste aparelho.
+      </p>
       <label htmlFor="access-key" className="mt-5 mb-1.5 block text-footnote text-muted">
         Chave pessoal
       </label>

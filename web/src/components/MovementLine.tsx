@@ -1,9 +1,10 @@
 import { CONDITIONS, type Condition } from '../collection/types'
 import { formatNumber } from '../search/groupBySet'
 import type { CardResult } from '../search/types'
-import { availableVariants, variantLabel, type Variant } from '../search/versionChips'
+import { availableVariants, type Variant } from '../search/versionChips'
 import { CardImage } from './CardImage'
 import { MoneyInput } from './MoneyInput'
+import { VersionPicker } from './VersionPicker'
 import { Segmented, Stepper } from './ui'
 
 export type Line = {
@@ -31,7 +32,6 @@ type Props = {
 
 /** One editable card line inside a buy/sell form: version, condition, quantity, optional value. */
 export function MovementLine({ line, onChange, onRemove, valueLabel, rightText }: Props) {
-  const variants = availableVariants(line.card)
   const row = 'flex min-h-12 items-center justify-between gap-4 px-4 py-2'
   return (
     <div className="divide-y divide-border overflow-hidden rounded-group bg-surface">
@@ -50,11 +50,9 @@ export function MovementLine({ line, onChange, onRemove, valueLabel, rightText }
           </svg>
         </button>
       </div>
-      {variants.length > 1 && (
-        <div className="px-4 py-2.5">
-          <Segmented label="Versão" size="sm" options={variants.map((v) => ({ value: v, label: variantLabel(v) }))} value={line.variant} onChange={(v) => onChange({ ...line, variant: v })} />
-        </div>
-      )}
+      <div className="px-4 py-2.5">
+        <VersionPicker card={line.card} value={line.variant} onChange={(v) => onChange({ ...line, variant: v })} />
+      </div>
       <div className="px-4 py-2.5">
         <Segmented label="Condição" size="sm" options={CONDITIONS.map((c) => ({ value: c, label: c }))} value={line.condition} onChange={(c) => onChange({ ...line, condition: c as Condition })} />
       </div>

@@ -17,3 +17,6 @@ __pycache__/
 # Coletor da Liga (só no Mac do dono)
 scraper/.cache/
 scraper/.chrome-profile/
+
+# Extensão: endereço e chave pública do Supabase (gerado do .env)
+extension/config.json

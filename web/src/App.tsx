@@ -21,6 +21,7 @@ import { PricePanel } from './components/PricePanel'
 import { CardFull } from './components/CardFull'
 import { CardSheet } from './components/CardSheet'
 import { CollectionScreen } from './components/CollectionScreen'
+import { ProfileSwitcher } from './components/ProfileSwitcher'
 import { Results } from './components/Results'
 import { SetPicker } from './components/SetPicker'
 import { TabBar, type Tab } from './components/TabBar'
@@ -98,10 +99,14 @@ export default function App() {
   const [showShop, setShowShop] = useState(false)
   const accessKey = collection.key
   const wishlist = useWishlist(accessKey)
+  const openKey = useRef(accessKey)
   const loadProducts = useCallback(() => {
+    openKey.current = accessKey
     if (accessKey) {
-      productsApi().list(accessKey).then(setProductItems, () => {})
-      productsApi().recent(accessKey).then(setSealedMoves, () => {})
+      // A late answer for a profile no longer open is dropped (switching profiles).
+      const mine = <T,>(set: (v: T) => void) => (v: T) => openKey.current === accessKey && set(v)
+      productsApi().list(accessKey).then(mine(setProductItems), () => {})
+      productsApi().recent(accessKey).then(mine(setSealedMoves), () => {})
     } else {
       setProductItems([])
       setSealedMoves([])
@@ -167,6 +172,24 @@ export default function App() {
   }
 
   const owned = detail ? ownedCopies(collection.state, detail.card.id) : []
+  // The open profile on top of Coleção and Carteira (everything there is that profile's).
+  const profileSwitcher = accessKey && (
+    <div className="mb-2">
+      <ProfileSwitcher
+        profiles={collection.profiles}
+        current={accessKey}
+        onSwitch={(key) => {
+          setShowShop(false)
+          collection.switchTo(key)
+        }}
+        onAdd={() => {
+          setShowShop(false)
+          setTab('collection')
+          collection.addProfile()
+        }}
+      />
+    </div>
+  )
 
   return (
     <div className={`mx-auto min-h-dvh max-w-[1680px] ${GUTTER} pb-[calc(6rem+env(safe-area-inset-bottom))]`}>
@@ -206,6 +229,7 @@ export default function App() {
       </div>
       <div hidden={tab !== 'collection'} className="mx-auto max-w-4xl">
         <header className="pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-4">
+          {profileSwitcher}
           <div className="flex items-center justify-between">
             <h1 className="font-display text-large-title font-bold">Coleção</h1>
             {collection.state.status === 'ready' && accessKey && (
@@ -228,11 +252,15 @@ export default function App() {
             onSelectProduct={(item) => setProduct(item.product)}
             accessKey={accessKey}
             wishes={wishlist.wishes}
+            profiles={collection.profiles}
+            onSwitchProfile={collection.switchTo}
+            profileName={collection.profileName}
           />
         </main>
       </div>
       <div hidden={tab !== 'wallet'} className="mx-auto max-w-4xl">
         <header className="pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] pb-4">
+          {profileSwitcher}
           <h1 className="font-display text-large-title font-bold">Carteira</h1>
         </header>
         <main>

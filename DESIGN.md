@@ -120,7 +120,7 @@ Toda cor tem 4 versões: claro, escuro e as duas com "Aumentar contraste". O app
 - **Maiúsculas:** só a primeira letra ("Lista de desejos", "Mudou muito na Liga").
 - **Sem "seu/sua" desnecessário** ("Lista de desejos", não "Sua lista").
 - **Erros:** perto do problema, sem culpa, sem "ops", dizendo como resolver ("Não deu para salvar. Tente de novo.").
-- **Glossário:** carta, lacrado, cópia, condição (NM, SP, MP, HP, D), versão (Normal, Foil, Reverse), Liga (preço da LigaPokémon), lojinha, carteira, lista de desejos.
+- **Glossário:** carta, lacrado, cópia, condição (NM, SP, MP, HP, D), versão (Normal, Foil, Reverse e as especiais: Misprint, Promo (selo), Pre-Release, Staff, Shadowless, Poké Ball, Master Ball…), Liga (preço da LigaPokémon), lojinha, carteira, lista de desejos.
 - **Fonte dos preços:** sempre visível. Para outras pessoas (lojinha pública), escrever "Fonte: LigaPokémon".
 
 ## 9. Acessibilidade (critério de pronto)

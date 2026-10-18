@@ -9,7 +9,8 @@ import { collectionTotals, ownedCopies, useCollection } from './useCollection'
 
 function fakeApi(overrides: Partial<CollectionApi> = {}): CollectionApi {
   return {
-    checkAccess: vi.fn(async (key: string) => key === 'chave-certa'),
+    checkAccess: vi.fn(async (key: string) => key === 'chave-certa' || key === 'chave-dois'),
+    profile: vi.fn(async (key: string) => (key === 'chave-dois' ? { id: 2, name: 'Compras e Vendas' } : { id: 1, name: 'Pessoal' })),
     list: vi.fn(async () => [makeItem()]),
     add: vi.fn(async (_key, item) => makeItem({ id: 'new', card_id: item.cardId, quantity: item.quantity })),
     setQuantity: vi.fn(async (_key, id, quantity) => (quantity === 0 ? null : makeItem({ id, quantity }))),
@@ -33,7 +34,7 @@ function fakePrices(overrides: Partial<PricesApi> = {}): PricesApi {
 const noPrices = fakePrices({ pending: vi.fn(async () => []) })
 
 describe('useCollection', () => {
-  beforeEach(() => saveAccessKey(null))
+  beforeEach(() => localStorage.clear())
 
   it('starts locked without a remembered key', () => {
     const { result } = renderHook(() => useCollection(fakeApi(), noPrices))
@@ -111,6 +112,47 @@ describe('useCollection', () => {
     act(() => result.current.lock())
     expect(result.current.state).toEqual({ status: 'locked', keyRejected: false })
     expect(readAccessKey()).toBeNull()
+  })
+})
+
+describe('useCollection profiles', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('shows the name of the open profile', async () => {
+    saveAccessKey('chave-certa')
+    const { result } = renderHook(() => useCollection(fakeApi(), noPrices))
+    await waitFor(() => expect(result.current.profileName).toBe('Pessoal'))
+  })
+
+  it('remembers a second key and switches between both without typing again', async () => {
+    saveAccessKey('chave-certa')
+    const api = fakeApi()
+    const { result } = renderHook(() => useCollection(api, noPrices))
+    await waitFor(() => expect(result.current.profileName).toBe('Pessoal'))
+    act(() => result.current.addProfile())
+    expect(result.current.state).toEqual({ status: 'locked', keyRejected: false })
+    expect(readAccessKey()).toBe('chave-certa') // closing the app here opens Pessoal again
+    await act(async () => {
+      await result.current.unlock('chave-dois')
+    })
+    await waitFor(() => expect(result.current.profileName).toBe('Compras e Vendas'))
+    expect(result.current.profiles.map((p) => p.name)).toEqual(['Pessoal', 'Compras e Vendas'])
+
+    act(() => result.current.switchTo(result.current.profiles[0].key))
+    await waitFor(() => expect(result.current.state.status).toBe('ready'))
+    expect(result.current.profileName).toBe('Pessoal')
+    expect(readAccessKey()).toBe('chave-certa')
+    expect(api.checkAccess).toHaveBeenCalledTimes(1) // only when typed
+  })
+
+  it('leaving one profile opens the next saved one', async () => {
+    saveAccessKey('chave-dois')
+    saveAccessKey('chave-certa')
+    const { result } = renderHook(() => useCollection(fakeApi(), noPrices))
+    await waitFor(() => expect(result.current.state.status).toBe('ready'))
+    act(() => result.current.lock())
+    await waitFor(() => expect(result.current.profileName).toBe('Compras e Vendas'))
+    expect(result.current.profiles.map((p) => p.key)).toEqual(['chave-dois'])
   })
 })
 

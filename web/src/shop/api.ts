@@ -35,6 +35,8 @@ export type ShopItem = {
 }
 
 export type Shop = {
+  /** Shown on top of the link and image ("Lojinha do Gio"); empty = "Lojinha" (0037). */
+  title?: string
   description: string
   show_liga: boolean
   items: ShopItem[]
@@ -47,7 +49,7 @@ export type PublicItem = Pick<ShopItem, 'kind' | 'name' | 'set_name' | 'number' 
   liga_cents?: number
   liga_condition?: string
 }
-export type PublicShop = { description: string; priced_at: string; expires_at: string; items: PublicItem[] }
+export type PublicShop = { title?: string; description: string; priced_at: string; expires_at: string; items: PublicItem[] }
 
 export type ShopPrice = { mode: PriceMode; cents?: number; percent?: number }
 
@@ -73,6 +75,7 @@ export function shopApi(client: RpcClient = supabase) {
       call<Shop>('shop_apply_percent', { p_key: key, p_percent: percent, p_everything: everything }),
     setSettings: (key: string, description: string, showLiga: boolean) =>
       call<Shop>('shop_set_settings', { p_key: key, p_description: description, p_show_liga: showLiga }),
+    setTitle: (key: string, title: string) => call<Shop>('shop_set_title', { p_key: key, p_title: title }),
     publish: (key: string, days: 1 | 3 | 7) => call<{ token: string; expires_at: string }>('shop_publish', { p_key: key, p_days: days }),
     unpublish: (key: string) => call<null>('shop_unpublish', { p_key: key }),
     /** The only call the public page makes. */

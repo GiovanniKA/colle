@@ -46,18 +46,23 @@ export const dropped = (w: Wish) => w.liga_cents != null && w.target_cents != nu
 const defaultApi = wishlistApi()
 
 export function useWishlist(key: string | null, api = defaultApi) {
-  const [wishes, setWishes] = useState<Wish[]>([])
+  // Kept with the key they belong to: after a profile switch, the other profile's wishes never show.
+  const [loaded, setLoaded] = useState<{ key: string | null; wishes: Wish[] }>({ key: null, wishes: [] })
   const { list, set, remove } = api
 
   useEffect(() => {
-    if (key) list(key).then(setWishes, () => {})
+    let open = true // a late answer for a profile no longer open is dropped
+    if (key) list(key).then((wishes) => open && setLoaded({ key, wishes }), () => {})
+    return () => {
+      open = false
+    }
   }, [key, list])
 
   const save = useCallback(
     async (card: CardResult, variant: Variant, condition: Condition, targetCents: number | null) => {
       if (!key) return
       const wish = await set(key, card.id, variant, condition, targetCents)
-      setWishes((all) => [wish, ...all.filter((w) => !(w.card_id === card.id && w.variant === variant))])
+      setLoaded((l) => ({ ...l, wishes: [wish, ...l.wishes.filter((w) => !(w.card_id === card.id && w.variant === variant))] }))
     },
     [key, set],
   )
@@ -65,9 +70,9 @@ export function useWishlist(key: string | null, api = defaultApi) {
     async (wish: Wish) => {
       if (!key) return
       await remove(key, wish.card_id, wish.variant)
-      setWishes((all) => all.filter((w) => w.id !== wish.id))
+      setLoaded((l) => ({ ...l, wishes: l.wishes.filter((w) => w.id !== wish.id) }))
     },
     [key, remove],
   )
-  return { wishes: key ? wishes : [], save, drop }
+  return { wishes: key && loaded.key === key ? loaded.wishes : [], save, drop }
 }

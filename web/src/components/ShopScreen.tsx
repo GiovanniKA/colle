@@ -4,16 +4,21 @@ import type { PriceQuote } from '../prices/types'
 import { conditionNote, formatBRL, itemValue, shortPrice, SOURCE_LABELS } from '../prices/valuation'
 import { displayProductName, type ProductItem } from '../sealed/api'
 import { versionPrefix } from '../search/versionChips'
-import { shopApi, shopUrl, type PriceMode, type Shop, type ShopItem, type ShopKind } from '../shop/api'
+import { shopApi, shopUrl, type PriceMode, type PublicShop as PublicShopData, type Shop, type ShopItem, type ShopKind } from '../shop/api'
 import { CardImage } from './CardImage'
 import { MoneyInput } from './MoneyInput'
+import { PublicShop } from './PublicShop'
 import { FIELD_ROW, FieldGroup } from './MovementForm'
-import { BottomPrompt, BTN_PRIMARY, BTN_SECONDARY, BTN_TEXT, ProductPhoto, ROW, SECTION_TITLE, Segmented, Stepper } from './ui'
+import { BottomPrompt, BTN_PRIMARY, BTN_SECONDARY, BTN_TEXT, Chevron, ProductPhoto, ROW, SECTION_TITLE, Segmented, Stepper, Switch } from './ui'
 
 type Props = { accessKey: string; cards: CollectionItem[]; products: ProductItem[]; quotes: PriceQuote[]; onClose: () => void }
 
 /** One owned line that can go in the shop: a card (version + condition) or a sealed product (language). */
-type Owned = { kind: ShopKind; id: string; name: string; detail: string; owned: number; art: React.ReactNode; value: string | null }
+type Owned = {
+  kind: ShopKind; id: string; name: string; detail: string; owned: number; art: React.ReactNode; value: string | null
+  /** Today's Liga price of one, for "% da Liga" before the item is in the shop (null: none). */
+  liga: { cents: number; condition?: string } | null
+}
 
 const TOKEN_KEY = 'shop-token' // the code is only shown once; kept here to share the same link again
 const DAYS = [
@@ -30,11 +35,14 @@ const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-di
 
 /** A card line of the collection as the shop lists it. */
 function ownedCard(i: CollectionItem, quotes: PriceQuote[]): Owned {
+  const quote = itemValue(i, quotes)
+  const version = versionPrefix(i.card, i.variant).replace(/, $/, '')
   return {
     kind: 'card', id: i.id, name: i.card.name, owned: i.quantity,
-    detail: `${i.card.set_name} #${i.card.local_id} · ${versionPrefix(i.card, i.variant)}${i.condition}`,
+    detail: [`${i.card.set_name} #${i.card.local_id}`, version, i.condition].filter(Boolean).join(' · '),
     art: <CardImage card={i.card} alt="" quality="low" className="w-10 shrink-0" />,
-    value: priceLabel(itemValue(i, quotes), i.condition),
+    value: priceLabel(quote, i.condition),
+    liga: quote?.source === 'liga' ? { cents: quote.price_cents, condition: conditionNote(quote, i.condition) ? (quote.condition ?? undefined) : undefined } : null,
   }
 }
 
@@ -61,6 +69,7 @@ export function ShopScreen({ accessKey, cards, products, quotes, onClose }: Prop
   const [shop, setShop] = useState<Shop | null>(null)
   const [error, setError] = useState('')
   const [editing, setEditing] = useState<Owned | null>(null)
+  const [preview, setPreview] = useState(false)
 
   useEffect(() => {
     shopApi().get(accessKey).then(setShop, (e: Error) => setError(e.message))
@@ -73,6 +82,7 @@ export function ShopScreen({ accessKey, cards, products, quotes, onClose }: Prop
       detail: `${i.product.kind} · ${i.language === 'PT' ? 'Português' : 'Inglês'}`,
       art: <ProductPhoto src={i.product.image_url} className="h-14 w-10 shrink-0 rounded-control-inner p-0.5" />,
       value: i.liga ? `Liga ${formatBRL(i.liga.price_cents)}` : null,
+      liga: i.liga ? { cents: i.liga.price_cents } : null,
     })),
   ]
   const inShop = (o: Owned) => (shop ? shopItemOf(shop.items, o) : undefined)
@@ -98,7 +108,7 @@ export function ShopScreen({ accessKey, cards, products, quotes, onClose }: Prop
         )}
         {shop && (
           <>
-            <LinkBox accessKey={accessKey} shop={shop} onChanged={reload} />
+            <LinkBox accessKey={accessKey} shop={shop} onChanged={reload} onPreview={() => setPreview(true)} />
             <AdText accessKey={accessKey} shop={shop} onSaved={setShop} />
             <BulkPercent
               listed={listed.length}
@@ -149,8 +159,35 @@ export function ShopScreen({ accessKey, cards, products, quotes, onClose }: Prop
           }}
         />
       )}
+      {preview && shop && (
+        <div role="dialog" aria-modal="true" aria-label="Como fica a lojinha" className="fixed inset-0 z-50 overflow-y-auto bg-bg">
+          <div className="sticky top-0 z-10 flex justify-end bg-bg px-4 pt-[max(0.5rem,env(safe-area-inset-top))]">
+            <button type="button" onClick={() => setPreview(false)} className={BTN_TEXT}>
+              Fechar
+            </button>
+          </div>
+          <PublicShop token="preview" open={() => Promise.resolve(previewOf(shop))} preview />
+        </div>
+      )}
     </div>
   )
+}
+
+/** The page the link would show if it were made now (same order and fields as shop_publish). */
+export function previewOf(shop: Shop): PublicShopData {
+  const items = shop.items
+    .filter((s) => s.quantity > 0)
+    .map((s) => ({
+      kind: s.kind, name: s.name, set_name: s.set_name, number: s.number, variant: s.variant, condition: s.condition,
+      language: s.language, kind_name: s.kind_name, quantity: s.quantity, image_url: s.image_url,
+      fallback_image_small: s.fallback_image_small, fallback_image_large: s.fallback_image_large,
+      price_cents: s.final_cents ?? undefined,
+      liga_cents: shop.show_liga ? (s.liga_cents ?? undefined) : undefined,
+      liga_condition: shop.show_liga && s.liga_condition && s.liga_condition !== s.condition ? s.liga_condition : undefined,
+    }))
+    .sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name))
+  const now = new Date().toISOString()
+  return { title: shop.title, description: shop.description, priced_at: now, expires_at: now, items }
 }
 
 /** "À venda: R$ 250,00 · 2 a combinar" (the price of the copies put up, as the link would show it). */
@@ -257,6 +294,10 @@ function ItemEditor({ item, current, onClose, onSave }: {
   const [percent, setPercent] = useState(current?.percent ?? 90)
   const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle')
   const valid = mode === 'ask' || (mode === 'fixed' ? cents > 0 : percent >= 1 && percent <= 500)
+  const liga =
+    current?.liga_cents != null
+      ? { cents: current.liga_cents, condition: current.liga_condition && current.liga_condition !== current.condition ? current.liga_condition : undefined }
+      : item.liga
 
   const save = async (q: number) => {
     setStatus('saving')
@@ -307,9 +348,9 @@ function ItemEditor({ item, current, onClose, onSave }: {
         )}
         {mode === 'percent' && (
           <p className="mt-1 text-footnote">
-            {current?.liga_cents != null
-              ? `Liga hoje: ${formatBRL(current.liga_cents)}${current.liga_condition && current.liga_condition !== current.condition ? ` (preço de ${current.liga_condition})` : ''} → ${formatBRL(Math.round((current.liga_cents * percent) / 10000) * 100)}`
-              : 'Calculado sobre o menor preço da Liga ao gerar o link. Sem preço da Liga, fica "a combinar".'}
+            {liga
+              ? `Liga hoje: ${formatBRL(liga.cents)}${liga.condition ? ` (preço de ${liga.condition})` : ''} → ${formatBRL(Math.round((liga.cents * percent) / 10000) * 100)}`
+              : 'Sem preço da Liga hoje: fica "a combinar" até ter.'}
           </p>
         )}
         {mode === 'ask' && <p className="text-footnote">Aparece como "A combinar".</p>}
@@ -327,15 +368,36 @@ function ItemEditor({ item, current, onClose, onSave }: {
 }
 
 function AdText({ accessKey, shop, onSaved }: { accessKey: string; shop: Shop; onSaved: (shop: Shop) => void }) {
+  const [title, setTitle] = useState(shop.title ?? '')
   const [text, setText] = useState(shop.description)
   const [showLiga, setShowLiga] = useState(shop.show_liga)
+  const [message, setMessage] = useState('')
+  const failed = () => setMessage('Não deu para salvar. Tente de novo.')
   const save = (description: string, liga: boolean) =>
-    shopApi().setSettings(accessKey, description, liga).then(onSaved, () => {})
+    shopApi().setSettings(accessKey, description, liga).then((s) => {
+      setMessage('')
+      onSaved(s)
+    }, failed)
   return (
     <section className="mt-6" aria-labelledby="ad-title">
       <h3 id="ad-title" className={SECTION_TITLE}>
         Anúncio
       </h3>
+      <input
+        value={title}
+        maxLength={60}
+        onChange={(e) => setTitle(e.target.value)}
+        onBlur={() =>
+          title.trim() !== (shop.title ?? '') &&
+          shopApi().setTitle(accessKey, title).then((s) => {
+            setMessage('')
+            onSaved(s)
+          }, failed)
+        }
+        placeholder="Nome da lojinha (ex.: Lojinha do Gio)"
+        aria-label="Nome da lojinha"
+        className="mt-2 min-h-11 w-full rounded-group bg-surface px-3 text-callout font-semibold outline-none placeholder:font-normal placeholder:text-muted"
+      />
       <textarea
         value={text}
         maxLength={500}
@@ -346,24 +408,25 @@ function AdText({ accessKey, shop, onSaved }: { accessKey: string; shop: Shop; o
         aria-label="Texto do anúncio"
         className="mt-2 w-full rounded-group bg-surface p-3 text-callout outline-none placeholder:text-muted"
       />
-      <label className="mt-2 flex min-h-11 items-center justify-between gap-3">
-        <span>Mostrar o preço da Liga ao lado</span>
-        <input
-          type="checkbox"
-          role="switch"
+      <div className="mt-2 flex min-h-11 items-center justify-between gap-3">
+        <span id="show-liga">Mostrar o preço da Liga ao lado</span>
+        <Switch
           checked={showLiga}
-          onChange={(e) => {
-            setShowLiga(e.target.checked)
-            void save(text, e.target.checked)
+          label="Mostrar o preço da Liga ao lado"
+          onChange={(on) => {
+            setShowLiga(on)
+            void save(text, on)
           }}
-          className="h-6 w-11 accent-[var(--accent)]"
         />
-      </label>
+      </div>
+      <p aria-live="polite" className="text-footnote text-loss empty:hidden">
+        {message}
+      </p>
     </section>
   )
 }
 
-function LinkBox({ accessKey, shop, onChanged }: { accessKey: string; shop: Shop; onChanged: () => void }) {
+function LinkBox({ accessKey, shop, onChanged, onPreview }: { accessKey: string; shop: Shop; onChanged: () => void; onPreview: () => void }) {
   const [days, setDays] = useState<'1' | '3' | '7'>('3')
   const [token, setToken] = useState(readToken)
   const [busy, setBusy] = useState(false)
@@ -417,11 +480,12 @@ function LinkBox({ accessKey, shop, onChanged }: { accessKey: string; shop: Shop
               </a>
             </div>
           ) : (
-            <p className="mt-2 text-footnote">Este aparelho não guardou o link. Gere um novo para compartilhar.</p>
+            <p className="mt-2 text-footnote">O link foi criado em outro aparelho. Para compartilhar daqui, gere um novo (o de lá para de funcionar).</p>
           )}
           <button
             type="button"
             onClick={async () => {
+              if (!window.confirm('Desativar o link agora? Quem abrir vai ver que ele expirou.')) return
               await shopApi().unpublish(accessKey)
               onChanged()
             }}
@@ -438,6 +502,9 @@ function LinkBox({ accessKey, shop, onChanged }: { accessKey: string; shop: Shop
       </div>
       <button type="button" onClick={publish} disabled={busy} className={`mt-3 w-full ${shop.link ? BTN_SECONDARY : BTN_PRIMARY}`}>
         {busy ? 'Gerando…' : shop.link ? 'Gerar link novo' : 'Gerar link'}
+      </button>
+      <button type="button" onClick={onPreview} disabled={!shop.items.length} className={`mt-2 w-full ${BTN_TEXT} disabled:text-off`}>
+        Ver como fica (e gerar imagem)
       </button>
       <p aria-live="polite" className="mt-2 text-footnote">
         {message}
@@ -474,10 +541,11 @@ function BulkPercent({ listed, total, onApply }: { listed: number; total: number
     }
   }
   return (
-    <section className="mt-6" aria-labelledby="bulk-title">
-      <h3 id="bulk-title" className={SECTION_TITLE}>
-        Aplicar a todas
-      </h3>
+    <details className="group mt-6">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+        <span className={SECTION_TITLE}>Aplicar a todas</span>
+        <Chevron />
+      </summary>
       <FieldGroup>
         <label className={FIELD_ROW}>
           <span>Porcentagem da Liga</span>
@@ -504,6 +572,6 @@ function BulkPercent({ listed, total, onApply }: { listed: number; total: number
       <p aria-live="polite" className="mt-2 text-footnote">
         {busy ? 'Aplicando…' : message}
       </p>
-    </section>
+    </details>
   )
 }

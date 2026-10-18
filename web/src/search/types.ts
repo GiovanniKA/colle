@@ -18,6 +18,8 @@ export type CardResult = {
   has_reverse: boolean
   has_first_edition: boolean
   has_w_promo: boolean
+  /** Special versions the Liga prices apart for this card (Misprint, Master Ball...; 0036). */
+  liga_extras?: string[]
   set_name: string
   release_date: string | null
   card_count_official: number | null
