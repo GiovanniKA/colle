@@ -6,6 +6,7 @@
 # Dependências e arquivos gerados
 node_modules/
 dist/
+web/src/demo/db.tgz
 __pycache__/
 *.pyc
 .venv/

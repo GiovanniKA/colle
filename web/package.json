@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "demo": "node scripts/demo-db.ts && vite --mode demo",
+    "build:demo": "node scripts/demo-db.ts && tsc -b && vite build --mode demo",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",

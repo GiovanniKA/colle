@@ -13,6 +13,9 @@ const token = shopToken(window.location.pathname)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    {import.meta.env.MODE === 'demo' && (
+      <p className="bg-fill px-4 py-2 text-center text-footnote text-text">Demonstração: dados e preços inventados. Nada sai do seu navegador.</p>
+    )}
     {token ? <PublicShop token={token} /> : <App />}
   </StrictMode>,
 )

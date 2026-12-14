@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { formatBRL } from '../prices/valuation'
 import { Segmented } from './ui'
 
@@ -12,8 +12,7 @@ type Props = {
   formatX?: (x: number) => string
 }
 
-const W = 320
-const PAD = { top: 10, right: 6, bottom: 18, left: 6 }
+const PAD = { top: 10, right: 62, bottom: 18, left: 6 } // room on the right for the values
 const DAY = 86_400_000
 const PERIODS = [
   { label: '1M', days: 31 },
@@ -24,10 +23,25 @@ const PERIODS = [
 ]
 
 const shortDate = (x: number) => new Date(x).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+const fullDate = (x: number) => new Date(x).toLocaleDateString('pt-BR')
+const nearest = (points: Series['points'], x: number) =>
+  points.reduce<Series['points'][number] | undefined>((best, p) => (best && Math.abs(best.x - x) <= Math.abs(p.x - x) ? best : p), undefined)
 
-/** Thin line chart like the brokerage apps: no axes, period buttons when there is history to cut. */
+/**
+ * Line chart like the brokerage apps: a light scale, the starting value, period buttons when there is
+ * history to cut, and a day picked by dragging on it (or with the arrow keys).
+ */
 export function LineChart({ series, description, height = 150, formatX = shortDate }: Props) {
   const [period, setPeriod] = useState('Tudo')
+  const [picked, setPicked] = useState<number | null>(null)
+  // The drawing is as wide as it shows on screen, so the text keeps its size on a computer too.
+  const [W, setWidth] = useState(320)
+  const measure = useCallback((svg: SVGSVGElement | null) => {
+    if (!svg || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(([entry]) => entry.contentRect.width && setWidth(entry.contentRect.width))
+    observer.observe(svg)
+    return () => observer.disconnect()
+  }, [])
   const allX = series.flatMap((s) => s.points.map((p) => p.x))
   const lastX = Math.max(...allX)
   const span = lastX - Math.min(...allX)
@@ -47,46 +61,102 @@ export function LineChart({ series, description, height = 150, formatX = shortDa
   const sx = (x: number) => PAD.left + (maxX === minX ? 0.5 : (x - minX) / (maxX - minX)) * (W - PAD.left - PAD.right)
   const sy = (y: number) => PAD.top + (1 - (y - minY) / (maxY - minY)) * (height - PAD.top - PAD.bottom)
 
+  // The days that can be picked: every one with a point, of any line.
+  const allDays = [...new Set(xs)].sort((a, b) => a - b)
+  const at = picked !== null && picked >= minX && picked <= maxX ? picked : maxX
+  const first = shown[0].points[0]
+  function pickAt(event: PointerEvent<SVGSVGElement>) {
+    const box = event.currentTarget.getBoundingClientRect()
+    const x = minX + (((event.clientX - box.left) / box.width) * W - PAD.left) / (W - PAD.left - PAD.right) * (maxX - minX)
+    setPicked(nearest(allDays.map((d) => ({ x: d, y: 0 })), x)!.x)
+  }
+  function pickByKey(event: KeyboardEvent) {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
+    if (event.key === 'Escape') return setPicked(null)
+    if (!step) return
+    event.preventDefault()
+    setPicked(allDays[Math.min(allDays.length - 1, Math.max(0, allDays.indexOf(at) + step))])
+  }
+
   return (
     <figure className="m-0">
-      <svg viewBox={`0 0 ${W} ${height}`} className="w-full overflow-visible" role="img" aria-label={description}>
+      <div role="status" className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-caption1 text-muted">
+        <span>{fullDate(at)}</span>
+        {shown.map((s) => {
+          const point = nearest(s.points, at)
+          return (
+            <span key={s.label} className="flex items-center gap-1.5">
+              <span className="inline-block h-0.5 w-3 rounded" style={{ background: s.color }} aria-hidden="true" />
+              {s.label}
+              {point && <span className="text-subhead font-semibold text-text">{formatBRL(point.y)}</span>}
+            </span>
+          )
+        })}
+      </div>
+      <svg
+        ref={measure}
+        height={height}
+        viewBox={`0 0 ${W} ${height}`}
+        className="mt-2 w-full touch-pan-y select-none overflow-visible"
+        role="img"
+        aria-label={`${description}. Use as setas para escolher o dia.`}
+        tabIndex={0}
+        onPointerDown={pickAt}
+        onPointerMove={pickAt}
+        onPointerLeave={(e) => e.pointerType === 'mouse' && setPicked(null)}
+        onKeyDown={pickByKey}
+      >
+        {[maxY, (minY + maxY) / 2, minY].map((value) => (
+          <g key={value}>
+            <line x1={PAD.left} x2={W - PAD.right} y1={sy(value)} y2={sy(value)} stroke="var(--muted)" strokeOpacity="0.2" />
+            <text x={W} y={sy(value) + 3} fontSize="10" fill="var(--muted)" textAnchor="end">
+              {formatBRL(Math.round(value))}
+            </text>
+          </g>
+        ))}
         {shown.map((s) => {
           const d = s.points.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(' ')
-          const last = s.points.at(-1)
+          const point = nearest(s.points, at)
           return (
             <g key={s.label}>
-              <path d={d} fill="none" stroke={s.color} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dashed ? '4 4' : undefined}  />
-              {last && !s.dashed && <circle cx={sx(last.x)} cy={sy(last.y)} r="3.5" fill={s.color} />}
+              <path d={d} fill="none" stroke={s.color} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dashed ? '4 4' : undefined} />
+              {point && <circle cx={sx(point.x)} cy={sy(point.y)} r="3.5" fill={s.color} />}
             </g>
           )
         })}
+        {picked !== null && <line x1={sx(at)} x2={sx(at)} y1={PAD.top} y2={height - PAD.bottom} stroke="var(--muted)" strokeDasharray="3 3" />}
         <text x={PAD.left} y={height - 2} fontSize="10" fill="var(--muted)">
           {formatX(minX)}
         </text>
         {maxX !== minX && (
-          <text x={W - PAD.right} y={height - 2} fontSize="10" fill="var(--muted)" textAnchor="end">
-            {formatX(maxX)}
-          </text>
+          <>
+            <text x={sx((minX + maxX) / 2)} y={height - 2} fontSize="10" fill="var(--muted)" textAnchor="middle">
+              {formatX((minX + maxX) / 2)}
+            </text>
+            <text x={W - PAD.right} y={height - 2} fontSize="10" fill="var(--muted)" textAnchor="end">
+              {formatX(maxX)}
+            </text>
+          </>
         )}
       </svg>
+      {first && (
+        <p className="mt-1 text-caption1 text-muted">
+          Começou em {formatBRL(first.y)} ({fullDate(first.x)})
+        </p>
+      )}
       {periods.length > 1 && (
         <div className="mt-3">
-          <Segmented label="Período" size="sm" options={periods.map((p) => ({ value: p.label, label: p.label }))} value={period} onChange={setPeriod} />
+          <Segmented
+            label="Período"
+            size="sm"
+            options={periods.map((p) => ({ value: p.label, label: p.label }))}
+            value={period}
+            onChange={(p) => {
+              setPeriod(p)
+              setPicked(null)
+            }}
+          />
         </div>
-      )}
-      {series.length > 1 && (
-        <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-caption1 text-muted">
-          {shown.map((s) => {
-            const last = s.points.at(-1)
-            return (
-              <span key={s.label} className="flex items-center gap-1.5">
-                <span className="inline-block h-0.5 w-3 rounded" style={{ background: s.color }} aria-hidden="true" />
-                {s.label}
-                {last && <span className="text-text">{formatBRL(last.y)}</span>}
-              </span>
-            )
-          })}
-        </figcaption>
       )}
     </figure>
   )

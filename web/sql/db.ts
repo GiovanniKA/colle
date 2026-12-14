@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PGlite } from '@electric-sql/pglite'
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm'
+import { SUPABASE_ROLES } from '../src/demo/roles.ts'
 
 const MIGRATIONS = join(import.meta.dirname, '..', '..', 'supabase', 'migrations')
 
@@ -11,15 +12,7 @@ const MIGRATIONS = join(import.meta.dirname, '..', '..', 'supabase', 'migrations
  */
 export async function migratedDb(): Promise<PGlite> {
   const db = await PGlite.create({ extensions: { pg_trgm } })
-  await db.exec(`
-    create role anon nologin;
-    create role authenticated nologin;
-    create role service_role nologin bypassrls;
-    -- Supabase grants everything to these roles by default; mimic that.
-    grant usage on schema public to anon, authenticated, service_role;
-    alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-    alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
-  `)
+  await db.exec(SUPABASE_ROLES)
   for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort()) {
     await db.exec(readFileSync(join(MIGRATIONS, file), 'utf8'))
   }
