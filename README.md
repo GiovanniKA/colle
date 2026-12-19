@@ -50,12 +50,12 @@ cd web && npm test
 - [A jornada e o que aprendi](docs/JORNADA.md)
 - [Identidade visual](DESIGN.md)
 
+Projeto pessoal, sem vínculo com The Pokémon Company nem com a LigaPokémon.
+
+Esta é a versão pública do projeto: o coletor de preços de lojas e os dados pessoais ficaram de fora.
+
 ## Licença
 
 MIT, veja [LICENSE](LICENSE). A licença cobre o código. Marcas, nomes e imagens de cartas pertencem aos seus donos.
 
 Feito com o [Claude Code](https://claude.com/claude-code): as decisões de produto e as regras são minhas, e o código foi escrito com a IA.
-
-Projeto pessoal, sem vínculo com The Pokémon Company nem com a LigaPokémon.
-
-Esta é a versão pública do projeto: o coletor de preços de lojas e os dados pessoais ficaram de fora.
