@@ -31,10 +31,10 @@ cd web && npm install && npm run demo
 |---|---|
 | App (`web/`) | React 19, TypeScript, Vite, Tailwind 4 |
 | Banco (`supabase/`) | Postgres no Supabase, 48 migrações, regras em funções SQL |
-| Coleta (`scraper/`, `extension/`) | Python e extensão do Chrome |
+| Coleta (`scraper/`) | Python |
 | Publicação | Vercel, com GitHub Actions rodando os testes antes |
 
-Cerca de 340 testes do app e do SQL e 130 da coleta.
+Cerca de 340 testes do app e do SQL e testes da coleta em Python.
 
 ## Rodar o app de verdade
 ```bash
@@ -48,9 +48,10 @@ cd web && npm test
 
 ## Para ler
 - [A jornada e o que aprendi](docs/JORNADA.md)
-- [Documento do produto](SPEC.md)
 - [Identidade visual](DESIGN.md)
 
 Feito com o [Claude Code](https://claude.com/claude-code): as decisões de produto e as regras são minhas, e o código foi escrito com a IA.
 
 Projeto pessoal, sem vínculo com The Pokémon Company nem com a LigaPokémon.
+
+Esta é a versão pública do projeto: o coletor de preços de lojas e os dados pessoais ficaram de fora.
